@@ -682,51 +682,131 @@
     box.innerHTML = html;
   }
 
-  function setMicUI(on, secs) {
-    var b = $("micBtn");
-    b.classList.toggle("on", on);
-    $("micTxt").textContent = on
-      ? "Te escucho… " + mmss(secs || 0) + "  (tocá para parar)"
-      : (state.draft ? "Tocá y seguí hablando" : "Tocá y decí lo que necesitás");
+  // ---------- dictado continuo ----------
+  // Chrome en Android corta el reconocimiento después de una pausa corta.
+  // Mientras el micrófono esté "prendido", cada vez que se corta lo volvemos a iniciar solos,
+  // y lo reconocido se va sumando al borrador. Se apaga con "Listo" o con "Pausar".
+  var dict = { on: false, rec: null, t0: 0, timer: null, interim: "", netErr: 0, fastEnds: 0 };
+
+  function appendDraft(t) {
+    t = String(t || "").trim();
+    if (!t) return;
+    state.draft = state.draft.trim() ? state.draft.trim().replace(/[,.]?$/, ", ") + t : t;
+    var d = $("draft");
+    d.value = state.draft;
+    d.scrollTop = d.scrollHeight;
+    save();
+    $("doneBtn").disabled = false;
+  }
+
+  function setMicUI() {
+    $("micBtn").classList.toggle("on", dict.on);
+    $("micTxt").textContent = dict.on
+      ? "Escuchando… " + mmss(Math.floor((Date.now() - dict.t0) / 1000)) + " · tocá para pausar"
+      : (state.draft.trim() ? "Tocá y seguí hablando" : "Tocá y decí lo que necesitás");
+  }
+  function showInterim() {
+    if (!dict.on) return;
+    $("interim").textContent = dict.interim
+      ? "🎤 “" + dict.interim + "”"
+      : "Te escucho. Podés hacer pausas: sigo escuchando hasta que toques “Listo”.";
+  }
+
+  function runRec() {
+    if (!dict.on) return;
+    var r = new Rec(), started = Date.now(), gotText = false, netFail = false;
+    r.lang = "es-AR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    dict.rec = r; dict.interim = "";
+    r.onresult = function (e) {
+      if (dict.rec !== r) return;
+      var fin = "", inter = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) fin += e.results[i][0].transcript;
+        else inter += e.results[i][0].transcript;
+      }
+      if (fin.trim()) { appendDraft(fin); dict.interim = ""; dict.netErr = 0; gotText = true; }
+      else dict.interim = inter.trim();
+      if (dict.interim) gotText = true;
+      showInterim();
+    };
+    r.onerror = function (e) {
+      if (dict.rec !== r) return;
+      var c = e.error;
+      if (c === "not-allowed" || c === "service-not-allowed" || c === "audio-capture") stopDict(micError(c));
+      else if (c === "network") {
+        netFail = true;
+        dict.netErr++;
+        if (dict.netErr >= 3 || navigator.onLine === false)
+          stopDict("Se cortó la señal. Lo que dictaste quedó guardado. Cuando tengas internet, tocá el micrófono y seguí.");
+      }
+      // "no-speech" o "aborted": no pasa nada, se reinicia solo en onend
+    };
+    r.onend = function () {
+      if (dict.rec !== r) return;
+      // si se cortó a mitad de una frase, no perder lo que ya se veía
+      if (dict.interim) { appendDraft(dict.interim); dict.interim = ""; }
+      dict.rec = null;
+      if (!netFail) dict.netErr = 0;
+      if (!dict.on) return;
+      // protección: si se corta enseguida muchas veces seguidas, el micrófono no está andando
+      if (!gotText && Date.now() - started < 400) dict.fastEnds++; else dict.fastEnds = 0;
+      if (dict.fastEnds >= 8) { stopDict("El micrófono no está respondiendo. Tocá de nuevo para probar."); return; }
+      setTimeout(runRec, dict.netErr ? 1000 : 150);
+      showInterim();
+    };
+    try { r.start(); }
+    catch (err) { dict.rec = null; setTimeout(function () { if (dict.on && !dict.rec) runRec(); }, 400); }
+  }
+
+  function startDict() {
+    if (navigator.onLine === false) { toast("Sin internet el dictado no anda. Escribilo, o dictalo en casa."); return; }
+    $("result").classList.add("hidden");
+    dict.on = true; dict.t0 = Date.now(); dict.netErr = 0; dict.fastEnds = 0;
+    clearInterval(dict.timer);
+    dict.timer = setInterval(setMicUI, 1000);
+    setMicUI(); showInterim();
+    runRec();
+  }
+
+  function stopDict(msg) {
+    var wasOn = dict.on;
+    dict.on = false;
+    clearInterval(dict.timer);
+    var r = dict.rec;
+    dict.rec = null;
+    if (r) { try { r.abort(); } catch (e) {} }
+    if (dict.interim) { appendDraft(dict.interim); dict.interim = ""; }
+    setMicUI();
+    if (msg) { $("interim").textContent = msg; toast(msg); }
+    else if (wasOn) $("interim").textContent = state.draft.trim() ? "Micrófono en pausa. Cuando termines, tocá “Listo”." : "";
   }
 
   $("micBtn").addEventListener("click", function () {
     if (!micOK) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
-    $("result").classList.add("hidden");
-    listen({
-      start: function (s) {
-        setMicUI(true, s);
-        if (!s) $("interim").textContent = "Hablá tranquila. Si hacés una pausa larga se corta: tocá de nuevo y seguí.";
-      },
-      interim: function (t) { $("interim").textContent = "“" + t + "”"; },
-      final: function (t) {
-        state.draft = state.draft.trim() ? state.draft.trim().replace(/[,.]?$/, ", ") + t : t;
-        $("draft").value = state.draft;
-        save();
-      },
-      error: function (code) { var m = micError(code); if (m) toast(m); },
-      end: function (got) {
-        setMicUI(false);
-        $("interim").textContent = got ? "Si te falta algo, tocá el micrófono y seguí. Cuando termines: “Listo”." : "";
-        $("doneBtn").disabled = !state.draft.trim();
-      }
-    });
+    if (dict.on) stopDict(); else startDict();
+  });
+
+  // si sale de la app, pausar (el celular corta el micrófono igual)
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && dict.on) stopDict("Pausé el micrófono porque saliste de la app. Tocalo para seguir.");
   });
 
   $("draft").addEventListener("input", function () {
     state.draft = $("draft").value; save();
     $("doneBtn").disabled = !state.draft.trim();
-    setMicUI(false);
+    if (!dict.on) setMicUI();
   });
 
   $("clearDraftBtn").addEventListener("click", function () {
     if (!state.draft.trim()) return;
     if (!confirm("¿Borrar lo que dictaste? (La lista no se toca.)")) return;
+    if (dict.on) stopDict();
     state.draft = ""; $("draft").value = ""; save();
-    $("doneBtn").disabled = true; $("interim").textContent = ""; setMicUI(false);
+    $("doneBtn").disabled = true; $("interim").textContent = ""; setMicUI();
   });
 
   $("doneBtn").addEventListener("click", function () {
+    if (dict.on) stopDict();
     var text = state.draft.trim();
     if (!text) return;
     var res = parseDictado(text);
@@ -758,7 +838,7 @@
       toast("Listo, lo deshice. Lo dictado volvió al cuadro.");
     });
     $("interim").textContent = "";
-    setMicUI(false);
+    setMicUI();
   });
 
   $("armarList").addEventListener("click", function (e) {
@@ -774,7 +854,7 @@
     toast("Lista vacía");
   });
 
-  $("orderBtn").addEventListener("click", openOrder);
+  $("orderBtn").addEventListener("click", function () { if (dict.on) stopDict(); openOrder(); });
 
   // ---------- editar un producto ----------
   function editItem(it) {
@@ -1166,6 +1246,7 @@
   document.querySelectorAll("nav button").forEach(function (b) {
     b.addEventListener("click", function () {
       if (activeRec) activeRec.abort();
+      if (dict.on) stopDict();
       state.view = b.getAttribute("data-view");
       openDisc = null; addingSec = null;
       save(); render(); window.scrollTo(0, 0);
@@ -1184,7 +1265,7 @@
   if (!micOK) $("noMic").classList.remove("hidden");
   $("draft").value = state.draft;
   $("doneBtn").disabled = !state.draft.trim();
-  setMicUI(false);
+  setMicUI();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(function () {});
