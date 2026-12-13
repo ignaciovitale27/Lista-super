@@ -238,9 +238,57 @@
     font-size: 17px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; text-align: center;
   }
   .toast.show { opacity: 1; }
+
+  /* --- Animación de apertura (2 s). Si algo falla, el CSS solo la esconde igual --- */
+  .splash {
+    position: fixed; inset: 0; z-index: 100; overflow: hidden;
+    background: #dff0dc;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    animation: splashOut 2s ease-in forwards;
+  }
+  .splash svg { width: min(56vw, 260px); height: auto; animation: cartRun 2s linear forwards; }
+  .splash .hola {
+    font-size: clamp(30px, 9vw, 44px); font-weight: 800; color: #1b5e20;
+    opacity: 0; animation: holaIn 2s ease-out forwards;
+  }
+  @keyframes cartRun {
+    0%   { transform: translateX(-110vw); animation-timing-function: ease-out; }
+    32%  { transform: translateX(16px); animation-timing-function: ease-in-out; }
+    40%  { transform: translateX(-10px); }
+    47%  { transform: translateX(4px); }
+    53%  { transform: translateX(0); animation-timing-function: ease-in; }
+    72%  { transform: translateX(0); animation-timing-function: ease-in; }
+    100% { transform: translateX(110vw); }
+  }
+  @keyframes holaIn {
+    0%, 25% { opacity: 0; transform: translateY(12px); }
+    40%, 80% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; }
+  }
+  @keyframes splashOut {
+    0%, 85% { opacity: 1; visibility: visible; }
+    100% { opacity: 0; visibility: hidden; pointer-events: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .splash svg { animation: none; }
+    .splash .hola { animation: none; opacity: 1; }
+  }
 </style>
 </head>
 <body>
+
+<div class="splash" id="splash" aria-hidden="true">
+  <svg viewBox="0 0 240 180" role="img" aria-label="Carrito">
+    <g fill="none" stroke="#2e7d32" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 22 H42 L72 122 H196"/>
+    </g>
+    <path d="M56 46 H226 L206 108 H76 Z" fill="#2e7d32"/>
+    <path d="M110 76 L130 94 L166 60" fill="none" stroke="#dff0dc" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="90" cy="150" r="16" fill="#2e7d32"/>
+    <circle cx="180" cy="150" r="16" fill="#2e7d32"/>
+  </svg>
+  <div class="hola">¡Hola Patricia!</div>
+</div>
 
 <header>
   <div class="hwrap">
@@ -1125,6 +1173,14 @@
   });
 
   // ---------- inicio ----------
+  (function () {
+    var sp = $("splash");
+    if (!sp) return;
+    function quitar() { if (sp.parentNode) sp.parentNode.removeChild(sp); }
+    sp.addEventListener("click", quitar);          // tocar la pantalla la saltea
+    sp.addEventListener("animationend", function (e) { if (e.target === sp) quitar(); });
+    setTimeout(quitar, 2200);
+  })();
   if (!micOK) $("noMic").classList.remove("hidden");
   $("draft").value = state.draft;
   $("doneBtn").disabled = !state.draft.trim();

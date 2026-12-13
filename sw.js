@@ -1,5 +1,5 @@
 // Guarda la app en el celular para que abra rápido y funcione sin internet.
-var CACHE = "lista-super-v3";
+var CACHE = "lista-super-v4";
 var FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
