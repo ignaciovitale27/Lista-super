@@ -1,41 +1,42 @@
 # Lista del Súper
 
-App simple (un solo archivo, `index.html`) para armar la lista de compras revisando lo que hay en casa.
+App para el celular (sin descargar nada de una tienda) para armar la lista del súper **hablando**,
+tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guardado **solo en el celular**.
 
 ## Cómo se usa
 
-1. **🏠 Revisar casa**: para cada producto tocá **✔ Hay** o **✘ No hay**.
-   - Si tocás **Hay**, aparece **¿Cuánto hay?** para escribir la cantidad (ej: "2 paquetes", "medio kilo").
-   - Si queda poco, marcá **"Queda poco, comprar igual"** y se suma a la lista.
-   - Tocar de nuevo el mismo botón lo desmarca.
-   - Abajo de todo se pueden **agregar** productos nuevos, y con la ✕ se borran.
-   - **🎤 Con la voz**: tocá el micrófono verde y decí, por ejemplo, *"no hay rollo de cocina"*,
-     *"hay dos paquetes de fideos"*, *"queda poco café"* o *"no hay leche ni azúcar"*. La app lo marca sola
-     y muestra lo que entendió (con botón **Deshacer**). Si dice algo que no está en la lista, lo agrega.
-     También se puede escribir la frase en el cuadro de texto.
-2. **🛒 Comprar**: aparece sola la lista con todo lo que **no hay** (o queda poco). En el súper se van tildando. Se puede **mandar por WhatsApp** o copiar.
-3. **📦 Lo que hay**: resumen de lo que hay en casa y cuánto.
+### 📝 Armar lista (en casa)
+- Tocar el micrófono y decir lo que hace falta, como sale:
+  *"necesito 7 Nescafé, me queda uno"*, *"dos kilos de papa"*, *"detergente, lavandina"*, *"queda poco aceite"*.
+- Lo dictado se va sumando en el cuadro. Si el micrófono se corta por una pausa, se toca de nuevo y se sigue.
+- Al terminar: **"✅ Listo, armar la lista"**. Recién ahí se cargan los productos, cada uno en su sección,
+  con cuánto comprar y cuánto queda. Hay **Deshacer**.
+- Tocando un producto se corrige (nombre, cantidades, sección). Si se cambia la sección, la app la recuerda.
+- **"Ordenar las secciones como en mi súper"**: se ordena una vez (con flechas o dictando
+  *"limpieza, perfumería, almacén…"*) y queda fijo.
 
-Al terminar, **"Empezar revisión nueva"** borra las marcas pero deja los productos.
+### 🛒 En el súper (funciona sin señal)
+- Tocar un producto lo tacha.
+- **%** al lado de cada producto: descuento de 5, 10, 15 o 20 %.
+- **+** en cada sección: agregar algo escribiendo (ej. una carne en oferta).
+- **🥩 ¡Me tocó el turno!** lleva directo a la carnicería.
+- **🧾 Terminé la compra**: se carga el total gastado. Lo no tachado queda para la próxima.
 
-Todo se guarda solo en el celular (no necesita internet ni cuenta).
+### 📅 Historial
+- Por mes: total gastado y cada compra.
+- Cada compra tiene un "ticket" sin precios: qué se compró, con qué descuento y qué no se compró.
 
-## Instalarla en el celular (como una app)
+## Publicarla con Netlify (gratis, repo privado)
 
-La app es instalable (PWA): queda con su ícono en la pantalla de inicio, se abre a pantalla completa
-y funciona sin internet. No hace falta Play Store ni App Store.
+1. Crear una cuenta en https://app.netlify.com/signup con **"Sign up with GitHub"**.
+2. **Add new site → Import an existing project → GitHub** y autorizar el acceso al repo `Lista-super`.
+3. Elegir la rama **`main`**. No hay que tocar nada más (lo configura `netlify.toml`). **Deploy**.
+4. Opcional: **Site configuration → Change site name** para un link lindo, ej. `super-mama.netlify.app`.
+5. Abrir el link en el celular (Chrome) → menú ⋮ → **"Agregar a pantalla de inicio" / "Instalar app"**.
 
-1. Publicar la carpeta en un link `https://` (ver abajo).
-2. Abrir ese link en el celular:
-   - **Android (Chrome):** aparece el cartel **"Instalar"** arriba de todo (o menú ⋮ → *Instalar app*).
-   - **iPhone (Safari):** botón **Compartir** ⬆️ → **"Agregar a inicio"**.
-3. Listo: se abre desde el ícono 🛒 "Súper".
+Cada cambio que se suba a `main` se publica solo, y la app instalada se actualiza sola.
 
-> El micrófono solo funciona desde un link `https://`, no abriendo el archivo directo.
-
-### Dónde publicarla (gratis)
-
-- **Netlify Drop** (lo más fácil): entrar a https://app.netlify.com/drop y arrastrar la carpeta con
-  estos archivos. Te da un link al instante.
-- **GitHub Pages**: Settings → Pages → elegir la rama. En repos privados requiere GitHub Pro;
-  si el repo es público es gratis.
+## Privacidad
+- No hay servidor ni base de datos: la lista y el historial están solo en el celular donde se usa.
+- La página no aparece en buscadores (`noindex`) y tiene cabeceras de seguridad (`netlify.toml`).
+- Si se desinstala la app o se borran los datos de Chrome, se pierde lo guardado.

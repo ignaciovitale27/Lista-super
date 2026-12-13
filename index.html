@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2e7d32">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Súper">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,12 +17,13 @@
     --bg: #f6f7f4;
     --card: #ffffff;
     --text: #1d211c;
-    --muted: #646b62;
-    --line: #e2e5df;
+    --muted: #5d645b;
+    --line: #dfe3dc;
     --green: #2e7d32;
     --green-soft: #e3f1e3;
     --red: #c62828;
     --red-soft: #fbe5e5;
+    --orange: #e65100;
     --accent: #2e7d32;
   }
   @media (prefers-color-scheme: dark) {
@@ -30,88 +31,195 @@
       --bg: #141713;
       --card: #1e221d;
       --text: #eef1ec;
-      --muted: #a1a99e;
-      --line: #30362e;
+      --muted: #a8b0a5;
+      --line: #343a32;
       --green: #66bb6a;
       --green-soft: #213323;
       --red: #ef5350;
       --red-soft: #3a2222;
+      --orange: #ff8a50;
       --accent: #66bb6a;
     }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 18px;
-    line-height: 1.35;
-    padding-bottom: 96px;
+    font-size: 19px; line-height: 1.35;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
   }
+  button, input, textarea, select { font: inherit; color: inherit; }
   header {
     position: sticky; top: 0; z-index: 5;
-    background: var(--bg);
-    padding: 14px 92px 10px 16px;
-    border-bottom: 1px solid var(--line);
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    padding: 12px 16px 10px;
   }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  .progress { color: var(--muted); font-size: 15px; }
-  .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 8px; overflow: hidden; }
-  .bar > div { height: 100%; background: var(--green); width: 0; transition: width .2s; }
+  .hwrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0; }
+  .progress { color: var(--muted); font-size: 16px; margin-top: 2px; }
   main { padding: 12px 16px; max-width: 640px; margin: 0 auto; }
   h2 {
-    font-size: 15px; text-transform: uppercase; letter-spacing: .05em;
-    color: var(--muted); margin: 22px 4px 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 16px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin: 22px 2px 8px; scroll-margin-top: 150px;
   }
-  .item {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 12px;
-    margin-bottom: 10px;
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
   }
-  .item.hay { border-color: var(--green); }
-  .item.nohay { border-color: var(--red); }
-  .top { display: flex; align-items: center; gap: 8px; }
-  .name { flex: 1; font-weight: 600; font-size: 19px; word-break: break-word; }
-  .del {
-    background: none; border: none; color: var(--muted);
-    font-size: 22px; padding: 4px 8px; cursor: pointer;
+  .btn {
+    display: block; width: 100%;
+    font-size: 19px; font-weight: 700; padding: 15px 14px;
+    border-radius: 14px; border: 2px solid transparent; cursor: pointer;
+    background: var(--accent); color: #fff; text-align: center;
   }
-  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .choices button {
-    font-size: 18px; font-weight: 700;
-    padding: 14px 8px; border-radius: 12px;
-    border: 2px solid var(--line); background: var(--card); color: var(--text);
-    cursor: pointer;
-  }
-  .choices .b-hay[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
-  .choices .b-no[aria-pressed="true"]  { background: var(--red);   border-color: var(--red);   color: #fff; }
-  .qty { margin-top: 10px; display: none; }
-  .item.hay .qty { display: block; }
-  .qty label { display: block; font-size: 15px; color: var(--muted); margin-bottom: 4px; }
-  .qty-row { display: flex; gap: 8px; }
-  input[type="text"], select {
-    width: 100%; font-size: 18px; padding: 12px;
-    border: 2px solid var(--line); border-radius: 10px;
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.sec { background: var(--card); color: var(--text); border-color: var(--line); }
+  .btn.small { font-size: 16px; padding: 10px 12px; font-weight: 600; }
+  .btn.red { background: var(--red); }
+  .btn + .btn, .btn + .row, .row + .btn { margin-top: 10px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .note { color: var(--muted); font-size: 16px; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 10px; }
+  input[type="text"], textarea, select {
+    width: 100%; font-size: 19px; padding: 12px;
+    border: 2px solid var(--line); border-radius: 12px;
     background: var(--bg); color: var(--text);
   }
-  input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent); }
-  .poco { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 16px; }
-  .poco input { width: 24px; height: 24px; }
-  .add {
-    background: var(--card); border: 1px dashed var(--muted);
-    border-radius: 14px; padding: 12px; margin-top: 24px;
+  textarea { min-height: 96px; resize: vertical; }
+  input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+  .hidden { display: none !important; }
+
+  /* --- dictado --- */
+  .mic {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 20px 14px; border-radius: 18px; border: none; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 22px; font-weight: 800;
   }
-  .add .qty-row { margin-top: 8px; }
-  .btn {
-    font-size: 18px; font-weight: 700; padding: 12px 16px;
-    border-radius: 12px; border: none; cursor: pointer;
-    background: var(--accent); color: #fff; white-space: nowrap;
+  .mic .ic { font-size: 30px; }
+  .mic.on { background: var(--red); animation: pulse 1.3s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(198,40,40,.5); }
+    100% { box-shadow: 0 0 0 16px rgba(198,40,40,0); }
   }
-  .btn.sec { background: var(--card); color: var(--text); border: 2px solid var(--line); }
-  .btn.full { width: 100%; margin-top: 10px; }
+  .interim { color: var(--muted); font-style: italic; min-height: 1.4em; margin: 8px 2px; }
+  .lbl { display: block; font-size: 16px; color: var(--muted); margin: 8px 2px 4px; }
+  .result { background: var(--green-soft); border: 1px solid var(--green); border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
+  .result ul { margin: 6px 0 8px; padding-left: 20px; }
+
+  /* --- lista para armar --- */
+  .it {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 8px; cursor: pointer;
+  }
+  .it .txt { flex: 1; min-width: 0; }
+  .it .nm { font-weight: 700; word-break: break-word; }
+  .it .qt { color: var(--muted); font-size: 16px; }
+  .it .go { color: var(--muted); font-size: 18px; }
+
+  /* --- súper --- */
+  .turno {
+    display: block; width: 100%; margin-top: 10px;
+    background: var(--orange); color: #fff; border: none; border-radius: 14px;
+    padding: 14px; font-size: 21px; font-weight: 800; cursor: pointer;
+  }
+  .plus {
+    flex: none; width: 46px; height: 46px; border-radius: 12px;
+    border: 2px solid var(--accent); background: var(--card); color: var(--accent);
+    font-size: 28px; font-weight: 700; line-height: 1; cursor: pointer;
+  }
+  .sp {
+    display: flex; align-items: stretch; gap: 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    margin-bottom: 8px; overflow: hidden;
+  }
+  .sp .tap {
+    flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0;
+    background: none; border: none; padding: 14px; text-align: left; cursor: pointer;
+  }
+  .chk {
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid var(--muted); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 900; color: #fff;
+  }
+  .sp.done .chk { background: var(--green); border-color: var(--green); }
+  .sp.done .nm { text-decoration: line-through; color: var(--muted); }
+  .sp .nm { font-weight: 700; word-break: break-word; }
+  .sp .qt { color: var(--muted); font-size: 16px; }
+  .pct {
+    flex: none; min-width: 64px; border: none; border-left: 1px solid var(--line);
+    background: var(--card); color: var(--muted); font-size: 17px; font-weight: 700; cursor: pointer;
+  }
+  .pct.on { background: var(--orange); color: #fff; }
+  .chips { display: flex; gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
+  .chips button {
+    flex: 1; min-width: 56px; padding: 12px 4px; border-radius: 12px;
+    border: 2px solid var(--line); background: var(--bg); font-size: 18px; font-weight: 700; cursor: pointer;
+  }
+  .chips button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .spwrap { margin-bottom: 8px; }
+  .spwrap .sp { margin-bottom: 0; }
+  .spwrap.open { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .spwrap.open .sp { border: none; }
+  .addrow { display: flex; gap: 8px; margin: 4px 0 10px; }
+  .addrow input { flex: 1; }
+  .addrow .btn { width: auto; flex: none; padding: 12px 16px; margin: 0; }
+  .flash { animation: flash 1.8s ease-out; }
+  @keyframes flash { 0%, 30% { background: #ffe0b2; color: #000; } 100% { background: transparent; } }
+  .tag { font-size: 13px; font-weight: 700; color: var(--orange); border: 1px solid var(--orange); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+
+  /* --- historial --- */
+  .month { margin-bottom: 18px; }
+  .month .mh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 8px 2px; }
+  .month .mh b { font-size: 21px; }
+  .month .mh span { color: var(--green); font-weight: 800; font-size: 20px; }
+  .buy {
+    display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; margin-bottom: 8px; cursor: pointer;
+  }
+  .buy .m { color: var(--muted); font-size: 16px; }
+  .buy .t { font-weight: 800; white-space: nowrap; }
+
+  /* --- ventanas --- */
+  .modal {
+    position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .sheet {
+    background: var(--bg); width: 100%; max-width: 640px; max-height: 92vh; overflow: auto;
+    border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .sheet h3 { margin: 0 0 12px; font-size: 22px; }
+  .secs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .secs button {
+    padding: 12px 6px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--card); font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .secs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ord { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 14px; margin-bottom: 6px; }
+  .ord .n { width: 28px; color: var(--muted); font-weight: 700; }
+  .ord .s { flex: 1; font-weight: 700; }
+  .ord button { width: 52px; height: 48px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); font-size: 20px; cursor: pointer; }
+  .ord button:disabled { opacity: .3; }
+  .ticket {
+    background: #fffdf5; color: #222; border-radius: 6px; padding: 16px 14px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  }
+  .ticket .c { text-align: center; }
+  .ticket hr { border: none; border-top: 2px dashed #999; margin: 10px 0; }
+  .ticket .l { display: flex; gap: 8px; padding: 3px 0; }
+  .ticket .l span:first-child { width: 20px; flex: none; }
+  .ticket .l span:nth-child(2) { flex: 1; }
+  .ticket .x { color: #b71c1c; }
+  .ticket .tot { display: flex; justify-content: space-between; font-weight: 800; font-size: 19px; }
+  .money { font-size: 28px !important; font-weight: 800; text-align: center; }
+
   nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
     display: grid; grid-template-columns: 1fr 1fr 1fr;
@@ -120,596 +228,288 @@
   }
   nav button {
     background: none; border: none; color: var(--muted);
-    font-size: 15px; font-weight: 600; padding: 10px 4px 12px; cursor: pointer;
+    font-size: 15px; font-weight: 700; padding: 9px 4px 11px; cursor: pointer;
   }
-  nav button .ic { display: block; font-size: 24px; }
+  nav button .ic { display: block; font-size: 26px; }
   nav button[aria-current="true"] { color: var(--accent); }
-  .badge {
-    display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px;
-    background: var(--red); color: #fff; font-size: 13px; margin-left: 4px;
-  }
-  .shop li {
-    list-style: none; display: flex; align-items: center; gap: 12px;
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: 12px; padding: 14px; margin-bottom: 8px; font-size: 19px;
-  }
-  .shop ul { padding: 0; margin: 0; }
-  .shop input { width: 28px; height: 28px; flex: none; }
-  .shop li.done span { text-decoration: line-through; color: var(--muted); }
-  .note { color: var(--muted); font-size: 15px; }
-  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
-  .inv li { list-style: none; padding: 10px 4px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
-  .inv ul { padding: 0; margin: 0; }
-  .inv .q { color: var(--green); font-weight: 600; text-align: right; }
   .toast {
-    position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%);
-    background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 20px;
-    font-size: 16px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10;
+    position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 22px; max-width: 90vw;
+    font-size: 17px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; text-align: center;
   }
   .toast.show { opacity: 1; }
-  .hidden { display: none !important; }
-
-  /* ---- Instalar ---- */
-  .install {
-    display: flex; align-items: center; gap: 12px;
-    background: var(--card); border: 2px solid var(--accent); border-radius: 14px;
-    padding: 12px; margin-bottom: 10px;
-  }
-  .install img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
-  .install .txt { flex: 1; font-size: 16px; }
-  .install .x { background: none; border: none; color: var(--muted); font-size: 22px; padding: 4px; cursor: pointer; }
-
-  /* ---- Voz ---- */
-  .voicecard {
-    background: var(--green-soft); border: 1px solid var(--green);
-    border-radius: 14px; padding: 12px; margin-top: 6px;
-  }
-  .voicecard p { margin: 0 0 8px; font-size: 16px; }
-  .voicecard .ex { color: var(--muted); font-size: 15px; }
-  .voicecard .qty-row { margin-top: 8px; }
-  .mic {
-    position: absolute; right: 16px; top: 12px; z-index: 7;
-    width: 64px; height: 64px; border-radius: 50%; border: none;
-    background: var(--accent); color: #fff; font-size: 30px; cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0,0,0,.3);
-  }
-  .mic.on { background: var(--red); animation: pulse 1.2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(198,40,40,.55); }
-    100% { box-shadow: 0 0 0 20px rgba(198,40,40,0); }
-  }
-  .vpanel {
-    position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 8;
-    max-width: 616px; margin: 0 auto; max-height: 60vh; overflow: auto;
-    background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
-    padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25);
-  }
-  .vstatus { font-weight: 700; font-size: 18px; }
-  .vtext { color: var(--muted); font-style: italic; margin: 6px 0; min-height: 1.3em; }
-  .vres { list-style: none; padding: 0; margin: 8px 0; }
-  .vres li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
-  .vbtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .vbtns .btn { padding: 12px 6px; font-size: 16px; }
-  .item.flash { animation: flash 1.6s ease-out; }
-  @keyframes flash { 0% { background: var(--green-soft); } 100% { background: var(--card); } }
 </style>
 </head>
 <body>
 
 <header>
-  <h1 id="title">🏠 ¿Qué hay en casa?</h1>
-  <div class="progress" id="progress"></div>
-  <div class="bar"><div id="barfill"></div></div>
-  <button class="mic hidden" id="micBtn" aria-label="Hablar">🎤</button>
+  <div class="hwrap">
+    <h1 id="title"></h1>
+    <div class="progress" id="progress"></div>
+    <button class="turno hidden" id="turnoBtn">🥩 ¡Me tocó el turno!</button>
+  </div>
 </header>
 
 <main>
-  <!-- PANTALLA 1: revisar la casa -->
-  <section id="view-casa">
-    <div class="install hidden" id="installBox">
-      <img src="icon-192.png" alt="">
-      <div class="txt" id="installTxt"><b>Instalala en el celular</b><br>Queda como una app, con su ícono.</div>
-      <button class="btn" id="installBtn">Instalar</button>
-      <button class="x" id="installX" aria-label="Cerrar">✕</button>
-    </div>
-    <div class="voicecard">
-      <p><b>🎤 Decilo con la voz:</b> tocá el micrófono verde de arriba 🎤 y hablá.</p>
-      <p class="ex">Ej: “no hay rollo de cocina”, “hay dos paquetes de fideos”, “queda poco café”, “no hay leche ni azúcar”.</p>
-      <p class="ex hidden" id="noMic">Este navegador no permite el micrófono acá: escribí abajo, o usá el 🎤 del teclado para dictar.</p>
-      <div class="qty-row">
-        <input type="text" id="voiceText" placeholder="O escribilo acá…" autocomplete="off">
-        <button class="btn" id="voiceSend">Cargar</button>
-      </div>
-    </div>
-    <div id="list"></div>
-
-    <div class="add">
-      <strong>➕ Agregar otra cosa</strong>
-      <div class="qty-row">
-        <input type="text" id="newName" placeholder="Ej: Yerba, pan rallado…" autocomplete="off">
-      </div>
-      <div class="qty-row">
-        <select id="newCat"></select>
-        <button class="btn" id="addBtn">Agregar</button>
-      </div>
+  <!-- ARMAR LA LISTA -->
+  <section id="view-armar">
+    <div class="card">
+      <button class="mic" id="micBtn"><span class="ic">🎤</span><span id="micTxt">Tocá y decí lo que necesitás</span></button>
+      <div class="interim" id="interim"></div>
+      <p class="note hidden" id="noMic">En este celular no anda el micrófono de la app. Escribí abajo o usá el 🎤 del teclado.</p>
+      <label class="lbl" for="draft">Lo que dictaste (podés corregirlo):</label>
+      <textarea id="draft" placeholder="Ej: necesito 7 Nescafé, me queda uno. Dos kilos de papa. Detergente."></textarea>
+      <button class="btn" id="doneBtn">✅ Listo, armar la lista</button>
+      <button class="btn sec small" id="clearDraftBtn">Borrar lo dictado</button>
+      <div class="result hidden" id="result"></div>
     </div>
 
-    <button class="btn sec full" id="resetBtn">🔄 Empezar revisión nueva</button>
-    <p class="note">“Empezar revisión nueva” borra lo que marcaste (hay / no hay) pero deja los productos.</p>
+    <div id="armarList"></div>
+
+    <button class="btn sec" id="orderBtn">↕️ Ordenar las secciones como en mi súper</button>
+    <button class="btn sec small" id="wipeBtn">🗑 Vaciar toda la lista</button>
   </section>
 
-  <!-- PANTALLA 2: lista de compras -->
-  <section id="view-comprar" class="hidden shop">
-    <div id="shopList"></div>
-    <button class="btn full" id="shareBtn">📲 Mandar por WhatsApp</button>
-    <button class="btn sec full" id="copyBtn">📋 Copiar la lista</button>
+  <!-- EN EL SÚPER -->
+  <section id="view-super" class="hidden">
+    <div id="superList"></div>
+    <div class="card">
+      <span class="lbl" style="margin-top:0">➕ Agregar algo de otra sección</span>
+      <select id="otherSec"></select>
+      <div class="addrow" style="margin-top:8px">
+        <input type="text" id="otherName" placeholder="Ej: queso rallado" autocomplete="off" enterkeyhint="done">
+        <button class="btn" id="otherAdd">Agregar</button>
+      </div>
+    </div>
+    <button class="btn" id="finishBtn">🧾 Terminé la compra</button>
+    <button class="btn sec small" id="shareBtn">📲 Mandar la lista por WhatsApp</button>
   </section>
 
-  <!-- PANTALLA 3: lo que hay -->
-  <section id="view-hay" class="hidden inv">
-    <div id="invList"></div>
+  <!-- HISTORIAL -->
+  <section id="view-hist" class="hidden">
+    <div id="histList"></div>
   </section>
 </main>
 
 <nav>
-  <button data-view="casa" aria-current="true"><span class="ic">🏠</span>Revisar casa</button>
-  <button data-view="comprar"><span class="ic">🛒</span>Comprar <span class="badge" id="badge">0</span></button>
-  <button data-view="hay"><span class="ic">📦</span>Lo que hay</button>
+  <button data-view="armar"><span class="ic">📝</span>Armar lista</button>
+  <button data-view="super"><span class="ic">🛒</span>En el súper</button>
+  <button data-view="hist"><span class="ic">📅</span>Historial</button>
 </nav>
 
-
-<div class="vpanel hidden" id="vpanel" role="status" aria-live="polite">
-  <div class="vstatus" id="vstatus"></div>
-  <div class="vtext" id="vtext"></div>
-  <ul class="vres" id="vres"></ul>
-  <div class="vbtns">
-    <button class="btn" id="vAgain">🎤 Otra</button>
-    <button class="btn sec" id="vUndo">↩ Deshacer</button>
-    <button class="btn sec" id="vClose">✔ Listo</button>
-  </div>
-</div>
-
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
 (function () {
   "use strict";
 
-  var KEY = "lista-super-v1";
-  var CATS = ["Almacén", "Lácteos y fiambres", "Frutas y verduras", "Carnes", "Bebidas", "Limpieza", "Higiene", "Otros"];
-  var DEFAULTS = {
-    "Almacén": ["Yerba", "Azúcar", "Café", "Té", "Fideos", "Arroz", "Harina", "Aceite", "Sal", "Galletitas", "Pan", "Puré de tomate", "Mayonesa", "Atún"],
-    "Lácteos y fiambres": ["Leche", "Manteca", "Queso", "Yogur", "Huevos", "Jamón", "Dulce de leche", "Crema"],
-    "Frutas y verduras": ["Papa", "Cebolla", "Tomate", "Lechuga", "Zanahoria", "Banana", "Manzana", "Limón"],
-    "Carnes": ["Carne picada", "Pollo", "Milanesas"],
-    "Bebidas": ["Agua", "Gaseosa", "Jugo", "Vino"],
-    "Limpieza": ["Detergente", "Lavandina", "Jabón para la ropa", "Suavizante", "Esponja", "Bolsas de basura", "Papel de cocina"],
-    "Higiene": ["Papel higiénico", "Jabón", "Shampoo", "Pasta de dientes", "Desodorante"],
-    "Otros": []
-  };
+  // =====================================================================
+  //  DATOS
+  // =====================================================================
+  var KEY = "lista-super-v2";
+  var SECTIONS = ["Limpieza", "Perfumería", "Almacén", "Bebidas", "Lácteos", "Fiambrería",
+                  "Carnicería", "Verdulería", "Panadería", "Congelados", "Mascotas", "Otros"];
+  var MEAT = "Carnicería";
 
-  // estado: items = [{id, name, cat, status: null|"hay"|"no", qty: "", poco: false, done: false}]
+  // item: {id, name, sec, buy, have, done, disc, inStore}
+  // compra: {id, date, total, items: [{name, buy, have, disc, inStore, bought}]}
   var state = load();
 
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
-        var s = JSON.parse(raw);
-        if (s && Array.isArray(s.items)) return s;
-      }
-    } catch (e) {}
-    var items = [];
-    CATS.forEach(function (c) {
-      DEFAULTS[c].forEach(function (n) {
-        items.push({ id: uid(), name: n, cat: c, status: null, qty: "", poco: false, done: false });
-      });
-    });
-    return { items: items, view: "casa" };
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (!s || !Array.isArray(s.items)) s = {};
+    s.items = s.items || [];
+    s.history = s.history || [];
+    s.learn = s.learn || {};
+    s.draft = s.draft || "";
+    s.view = s.view || "armar";
+    // orden: el guardado + cualquier sección nueva al final
+    var ord = Array.isArray(s.order) ? s.order.filter(function (x) { return SECTIONS.indexOf(x) >= 0; }) : [];
+    SECTIONS.forEach(function (x) { if (ord.indexOf(x) < 0) ord.push(x); });
+    s.order = ord;
+    try { localStorage.removeItem("lista-super-v1"); } catch (e) {}
+    return s;
   }
-
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
+  // Pedirle al celular que no borre los datos solo
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
   function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-
+  function $(id) { return document.getElementById(id); }
   function byId(id) {
     for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
     return null;
   }
-
-  function toBuy() {
-    return state.items.filter(function (it) { return it.status === "no" || (it.status === "hay" && it.poco); });
+  function cap(s) { s = String(s).trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function qtyText(it, long) {
+    var p = [];
+    if (it.buy) p.push((long ? "Comprar " : "Comprar ") + it.buy);
+    if (it.have) p.push("quedan " + it.have);
+    return cap(p.join(" · "));
   }
-
   function grouped(items) {
-    var out = [];
-    CATS.forEach(function (c) {
-      var list = items.filter(function (it) { return it.cat === c; });
-      if (list.length) out.push({ cat: c, items: list });
+    return state.order.map(function (sec) {
+      return { sec: sec, items: items.filter(function (it) { return it.sec === sec; }) };
     });
-    return out;
-  }
-
-  // ---------- Pantalla: revisar casa ----------
-  function renderCasa() {
-    var html = "";
-    grouped(state.items).forEach(function (g) {
-      html += "<h2>" + esc(g.cat) + "</h2>";
-      g.items.forEach(function (it) {
-        var cls = it.status === "hay" ? "hay" : it.status === "no" ? "nohay" : "";
-        html +=
-          '<div class="item ' + cls + '" data-id="' + it.id + '">' +
-            '<div class="top"><div class="name">' + esc(it.name) + '</div>' +
-            '<button class="del" data-act="del" aria-label="Borrar ' + esc(it.name) + '">✕</button></div>' +
-            '<div class="choices">' +
-              '<button class="b-hay" data-act="hay" aria-pressed="' + (it.status === "hay") + '">✔ Hay</button>' +
-              '<button class="b-no" data-act="no" aria-pressed="' + (it.status === "no") + '">✘ No hay</button>' +
-            '</div>' +
-            '<div class="qty">' +
-              '<label for="q-' + it.id + '">¿Cuánto hay?</label>' +
-              '<input type="text" id="q-' + it.id + '" data-act="qty" value="' + esc(it.qty) + '" placeholder="Ej: 2 paquetes, medio kilo, 1 botella" autocomplete="off">' +
-              '<label class="poco"><input type="checkbox" data-act="poco"' + (it.poco ? " checked" : "") + '> Queda poco, comprar igual</label>' +
-            '</div>' +
-          '</div>';
-      });
-    });
-    document.getElementById("list").innerHTML = html;
-  }
-
-  // Actualiza una sola tarjeta sin redibujar todo (así no se pierde el foco ni el scroll)
-  function updateCard(it) {
-    var el = document.querySelector('.item[data-id="' + it.id + '"]');
-    if (!el) return;
-    el.classList.toggle("hay", it.status === "hay");
-    el.classList.toggle("nohay", it.status === "no");
-    el.querySelector(".b-hay").setAttribute("aria-pressed", it.status === "hay");
-    el.querySelector(".b-no").setAttribute("aria-pressed", it.status === "no");
-  }
-
-  function renderHeader() {
-    var total = state.items.length;
-    var done = state.items.filter(function (it) { return it.status; }).length;
-    var n = toBuy().length;
-    document.getElementById("badge").textContent = n;
-    var title = document.getElementById("title");
-    var prog = document.getElementById("progress");
-    if (state.view === "casa") {
-      title.textContent = "🏠 ¿Qué hay en casa?";
-      prog.textContent = "Revisaste " + done + " de " + total + " · Para comprar: " + n;
-    } else if (state.view === "comprar") {
-      var got = toBuy().filter(function (it) { return it.done; }).length;
-      title.textContent = "🛒 Lista para comprar";
-      prog.textContent = n ? "Compraste " + got + " de " + n : "Todavía no hay nada para comprar";
-      done = got; total = n || 1;
-    } else {
-      title.textContent = "📦 Lo que hay en casa";
-      var h = state.items.filter(function (it) { return it.status === "hay"; }).length;
-      prog.textContent = h + " productos en casa";
-      done = h; total = state.items.length || 1;
-    }
-    document.getElementById("barfill").style.width = Math.round(done / Math.max(total, 1) * 100) + "%";
-  }
-
-  // ---------- Pantalla: comprar ----------
-  function renderComprar() {
-    var items = toBuy();
-    var box = document.getElementById("shopList");
-    if (!items.length) {
-      box.innerHTML = '<div class="empty">Cuando marques algo como <b>“No hay”</b> en “Revisar casa”, aparece acá.</div>';
-      return;
-    }
-    var html = "";
-    grouped(items).forEach(function (g) {
-      html += "<h2>" + esc(g.cat) + "</h2><ul>";
-      g.items.forEach(function (it) {
-        var extra = it.status === "hay" ? ' <span class="note">(queda ' + esc(it.qty || "poco") + ')</span>' : "";
-        html += '<li class="' + (it.done ? "done" : "") + '"><input type="checkbox" data-id="' + it.id + '"' +
-          (it.done ? " checked" : "") + ' aria-label="Comprado ' + esc(it.name) + '"><span>' + esc(it.name) + extra + "</span></li>";
-      });
-      html += "</ul>";
-    });
-    box.innerHTML = html;
-  }
-
-  // ---------- Pantalla: lo que hay ----------
-  function renderHay() {
-    var items = state.items.filter(function (it) { return it.status === "hay"; });
-    var box = document.getElementById("invList");
-    if (!items.length) {
-      box.innerHTML = '<div class="empty">Todavía no marcaste nada como <b>“Hay”</b>.</div>';
-      return;
-    }
-    var html = "";
-    grouped(items).forEach(function (g) {
-      html += "<h2>" + esc(g.cat) + "</h2><ul>";
-      g.items.forEach(function (it) {
-        html += "<li><span>" + esc(it.name) + '</span><span class="q">' + esc(it.qty || "—") + (it.poco ? " ⚠️" : "") + "</span></li>";
-      });
-      html += "</ul>";
-    });
-    box.innerHTML = html;
-  }
-
-  function render() {
-    ["casa", "comprar", "hay"].forEach(function (v) {
-      document.getElementById("view-" + v).classList.toggle("hidden", state.view !== v);
-    });
-    document.querySelectorAll("nav button").forEach(function (b) {
-      b.setAttribute("aria-current", b.getAttribute("data-view") === state.view);
-    });
-    if (state.view === "casa") renderCasa();
-    if (state.view === "comprar") renderComprar();
-    if (state.view === "hay") renderHay();
-    renderHeader();
-    syncMic();
-  }
-
-  function shopText() {
-    var items = toBuy();
-    var lines = ["🛒 *Lista del súper*"];
-    grouped(items).forEach(function (g) {
-      lines.push("");
-      lines.push("*" + g.cat + "*");
-      g.items.forEach(function (it) { lines.push("• " + it.name); });
-    });
-    return lines.join("\n");
   }
 
   var toastT;
   function toast(msg) {
-    var t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
+    var t = $("toast");
+    t.textContent = msg; t.classList.add("show");
     clearTimeout(toastT);
-    toastT = setTimeout(function () { t.classList.remove("show"); }, 1800);
+    toastT = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
 
-  // ---------- Eventos ----------
-  document.getElementById("list").addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-act]");
-    if (!btn) return;
-    var card = btn.closest(".item");
-    var it = byId(card.getAttribute("data-id"));
-    var act = btn.getAttribute("data-act");
-    if (act === "hay" || act === "no") {
-      it.status = it.status === act ? null : act;   // tocar de nuevo desmarca
-      if (it.status !== "hay") it.poco = false;
-      save(); updateCard(it); renderHeader();
-      if (it.status === "hay") {
-        var q = card.querySelector('input[data-act="qty"]');
-        if (q && !it.qty) q.focus();
-      }
-    } else if (act === "del") {
-      if (confirm("¿Borrar “" + it.name + "” de la lista?")) {
-        state.items = state.items.filter(function (x) { return x !== it; });
-        save(); render();
-      }
-    }
-  });
-
-  document.getElementById("list").addEventListener("input", function (e) {
-    if (e.target.getAttribute("data-act") !== "qty") return;
-    var it = byId(e.target.closest(".item").getAttribute("data-id"));
-    it.qty = e.target.value;
-    save();
-  });
-
-  document.getElementById("list").addEventListener("change", function (e) {
-    if (e.target.getAttribute("data-act") !== "poco") return;
-    var it = byId(e.target.closest(".item").getAttribute("data-id"));
-    it.poco = e.target.checked;
-    save(); renderHeader();
-  });
-
-  document.getElementById("shopList").addEventListener("change", function (e) {
-    var id = e.target.getAttribute("data-id");
-    if (!id) return;
-    var it = byId(id);
-    it.done = e.target.checked;
-    e.target.closest("li").classList.toggle("done", it.done);
-    save(); renderHeader();
-  });
-
-  var sel = document.getElementById("newCat");
-  sel.innerHTML = CATS.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
-  sel.value = "Otros";
-
-  function addItem() {
-    var inp = document.getElementById("newName");
-    var name = inp.value.trim();
-    if (!name) { inp.focus(); return; }
-    var exists = state.items.some(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
-    if (exists) { toast("“" + name + "” ya está en la lista"); return; }
-    var it = { id: uid(), name: name, cat: sel.value, status: null, qty: "", poco: false, done: false };
-    state.items.push(it);
-    inp.value = "";
-    save(); render();
-    var el = document.querySelector('.item[data-id="' + it.id + '"]');
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    toast("Agregado: " + name);
-  }
-  document.getElementById("addBtn").addEventListener("click", addItem);
-  document.getElementById("newName").addEventListener("keydown", function (e) { if (e.key === "Enter") addItem(); });
-
-  document.getElementById("resetBtn").addEventListener("click", function () {
-    if (!confirm("¿Empezar una revisión nueva? Se borran las marcas de Hay / No hay.")) return;
-    state.items.forEach(function (it) { it.status = null; it.qty = ""; it.poco = false; it.done = false; });
-    save(); render(); window.scrollTo(0, 0);
-  });
-
-  document.querySelectorAll("nav button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      state.view = b.getAttribute("data-view");
-      save(); render(); window.scrollTo(0, 0);
-    });
-  });
-
-  document.getElementById("shareBtn").addEventListener("click", function () {
-    if (!toBuy().length) { toast("La lista está vacía"); return; }
-    window.open("https://wa.me/?text=" + encodeURIComponent(shopText()), "_blank");
-  });
-
-  document.getElementById("copyBtn").addEventListener("click", function () {
-    if (!toBuy().length) { toast("La lista está vacía"); return; }
-    var text = shopText();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast("Lista copiada ✔"); }, function () { prompt("Copiá la lista:", text); });
-    } else {
-      prompt("Copiá la lista:", text);
-    }
-  });
-
   // =====================================================================
-  //  VOZ: entender frases como "no hay rollo de cocina" o "hay 2 kilos de papa"
+  //  TEXTO: normalizar palabras
   // =====================================================================
-
-  // Otras formas de decir algunos productos
-  var SYN = {
-    "Papel de cocina": ["rollo de cocina", "rollo", "rollos", "papel cocina", "servilletas de papel"],
-    "Papel higiénico": ["papel de baño", "papel del baño", "papel higienico", "higienico"],
-    "Puré de tomate": ["tomate triturado", "salsa de tomate", "pure", "tomate en lata", "pulpa de tomate"],
-    "Gaseosa": ["coca", "coca cola", "sprite", "fanta", "soda"],
-    "Jabón para la ropa": ["jabon en polvo", "jabon liquido", "jabon de la ropa", "jabon para lavar"],
-    "Pasta de dientes": ["pasta dental", "dentifrico", "crema dental"],
-    "Shampoo": ["champu", "champoo", "champo"],
-    "Bolsas de basura": ["bolsas de residuos", "bolsas de consorcio", "bolsitas de basura"],
-    "Lavandina": ["cloro", "lejia"],
-    "Carne picada": ["picada"],
-    "Manteca": ["mantequilla"],
-    "Galletitas": ["galletas"],
-    "Detergente": ["lavavajillas"],
-    "Huevos": ["maple de huevos"]
-  };
-
-  var STOP = { de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, para: 1, con: 1, en: 1, al: 1, lo: 1 };
-  var FILL = { este: 1, eh: 1, em: 1, bueno: 1, mira: 1, che: 1, ah: 1, ya: 1, ahora: 1, entonces: 1, ok: 1, dale: 1, tambien: 1, ademas: 1, despues: 1 };
-  var LEAD = { mas: 1, nada: 1, ningun: 1, ninguna: 1, ninguno: 1, el: 1, la: 1, los: 1, las: 1, de: 1, del: 1, lo: 1, que: 1 };
-  var SEP = { ",": 1, ";": 1, ".": 1, y: 1, e: 1, ni: 1 };
-  var MARKERS = [
-    ["no hay", "no"], ["no tengo", "no"], ["no tenemos", "no"], ["no queda", "no"], ["no quedan", "no"],
-    ["no nos queda", "no"], ["no nos quedan", "no"], ["tampoco hay", "no"], ["tampoco tengo", "no"],
-    ["tampoco queda", "no"], ["tampoco quedan", "no"], ["falta", "no"], ["faltan", "no"],
-    ["se termino", "no"], ["se terminaron", "no"], ["se acabo", "no"], ["se acabaron", "no"],
-    ["hay que comprar", "no"], ["comprar", "no"], ["necesito", "no"], ["necesitamos", "no"],
-    ["anota", "no"], ["anotame", "no"],
-    ["queda poco", "poco"], ["queda poca", "poco"], ["quedan pocos", "poco"], ["quedan pocas", "poco"],
-    ["queda muy poco", "poco"], ["queda muy poca", "poco"], ["hay poco", "poco"], ["hay poca", "poco"],
-    ["hay pocos", "poco"], ["hay pocas", "poco"], ["hay muy poco", "poco"], ["hay muy poca", "poco"],
-    ["casi no hay", "poco"], ["casi no queda", "poco"], ["casi no quedan", "poco"],
-    ["se esta terminando", "poco"], ["se esta acabando", "poco"],
-    ["hay", "hay"], ["tengo", "hay"], ["tenemos", "hay"], ["queda", "hay"], ["quedan", "hay"]
-  ].map(function (m) { return { w: m[0].split(" "), t: m[1] }; })
-   .sort(function (a, b) { return b.w.length - a.w.length; });
-
   function norm(s) {
-    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9,;.#]/g, "");
+    return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9,;.#]/g, "");
   }
-  // "tomates" / "tomate" -> "tomat", "papeles" -> "papel": así singular y plural coinciden
+  // "tomates"/"tomate" -> "tomat"; "papeles" -> "papel": singular y plural coinciden
   function stem(w) {
     w = w.replace(/(es|s)$/, "");
     if (w.length > 3) w = w.replace(/e$/, "");
     return w;
   }
+  var STOP = { de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, para: 1, con: 1, en: 1, al: 1, lo: 1, y: 1 };
+  function stemsOf(name) {
+    return String(name).split(/\s+/).map(norm).filter(function (w) { return w && !STOP[w]; }).map(stem);
+  }
+  function keyOf(name) { return stemsOf(name).join(" "); }
+
+  // =====================================================================
+  //  SECCIONES AUTOMÁTICAS
+  // =====================================================================
+  var DICT = {
+    "Verdulería": "papa batata cebolla tomate lechuga zanahoria zapallo zapallito zucchini berenjena morron pimiento ajo perejil albahaca acelga espinaca rucula repollo choclo palta banana manzana pera naranja mandarina limon lima uva frutilla durazno ciruela kiwi anana melon sandia pomelo verdura fruta apio puerro remolacha brocoli coliflor chaucha pepino verdeo jengibre champiñon hongo radicheta escarola",
+    "Carnicería": "carne picada pollo milanesa asado vacio matambre nalga bife chorizo morcilla chinchulin molleja cerdo pechito costilla peceto cuadril colita osobuco tapa_de_asado hamburguesa pescado merluza suprema pata_muslo alita lomo entraña falda carnaza higado bola_de_lomo roast_beef aguja tira_de_asado cordero riñon",
+    "Fiambrería": "jamon queso salame mortadela paleta salchicha fiambre salamin leberwurst queso_rallado queso_cremoso queso_de_maquina panceta bondiola_feteada lomito",
+    "Lácteos": "leche yogur yogurt manteca crema dulce_de_leche queso_crema ricota huevo casancrem serenisima sancor danone postrecito margarina cindor chocolatada leche_en_polvo queso_untable finlandia mendicrim",
+    "Panadería": "pan facturas medialuna pan_lactal bizcocho prepizza tostada budin pan_de_hamburguesa pan_de_pancho grisin chipa",
+    "Almacén": "yerba azucar cafe nescafe dolca te mate_cocido fideo arroz harina aceite sal pimienta vinagre galletita galleta mayonesa ketchup mostaza atun arveja lenteja poroto garbanzo pure tomate_triturado pure_de_tomate salsa caldo knorr polenta avena cereal mermelada cacao nesquik edulcorante aceituna picadillo pate sardina alfajor chocolate caramelo snack papas_fritas mani pan_rallado rebozador levadura gelatina flan premezcla vainilla conserva sopa condimento oregano provenzal pimenton comino miel bizcochito granola maicena fecula durazno_en_almibar choclo_en_lata lata_de_tomate tapas_de_empanada tapas_de_tarta",
+    "Bebidas": "agua soda gaseosa coca coca_cola sprite fanta pepsi jugo cepita tang clight cerveza vino fernet aperitivo gancia sidra champagne energizante levite aquarius baggio speed agua_mineral agua_con_gas villavicencio",
+    "Congelados": "helado hielo congelado patitas nuggets papas_congeladas empanadas_congeladas pizza_congelada verduras_congeladas bastoncitos",
+    "Limpieza": "detergente lavandina jabon_para_la_ropa jabon_en_polvo jabon_liquido suavizante esponja trapo rejilla bolsas_de_basura bolsa_de_residuo residuo consorcio papel_de_cocina rollo_de_cocina servilleta limpiador cif mr_musculo desengrasante lustramuebles insecticida raid fuyi espiral virulana guante escoba secador balde trapo_de_piso cera poett procenex ayudin lysoform desinfectante aromatizante glade harpic pastilla_de_inodoro fosforo encendedor film papel_aluminio papel_manteca skip ala ariel magistral quitamanchas vivere odex lavavajillas limpiavidrios cloro lejia pastillas_para_el_inodoro",
+    "Perfumería": "papel_higienico papel_de_baño jabon shampoo champu acondicionador crema_de_enjuague pasta_de_dientes pasta_dental cepillo_de_dientes desodorante toallita toallas_femeninas protector_diario tampon pañal algodon hisopo crema_de_manos crema_corporal protector_solar afeitadora maquinita espuma_de_afeitar alcohol alcohol_en_gel curita perfume colonia enjuague_bucal hilo_dental pañuelito carilina higienol elite colgate sedal dove rexona axe pantene elvive nivea repelente off tintura",
+    "Mascotas": "alimento_para_perro comida_para_perro alimento_para_gato comida_para_gato piedras_sanitarias perro gato dog_chow pedigree whiskas cat_chow"
+  };
+  var KEYWORDS = [];
+  Object.keys(DICT).forEach(function (sec) {
+    DICT[sec].split(/\s+/).forEach(function (w) {
+      KEYWORDS.push({ st: stemsOf(w.replace(/_/g, " ")), sec: sec });
+    });
+  });
+  function categorize(name) {
+    var k = keyOf(name);
+    if (state.learn[k]) return state.learn[k];
+    var st = stemsOf(name), best = null;
+    KEYWORDS.forEach(function (kw) {
+      if (!kw.st.length) return;
+      var ok = kw.st.every(function (s) { return st.indexOf(s) >= 0; });
+      if (ok && (!best || kw.st.length > best.st.length)) best = kw;
+    });
+    return best ? best.sec : "Otros";
+  }
+
+  // =====================================================================
+  //  ENTENDER LO DICTADO
+  //  "necesito 7 Nescafé, me queda uno" -> Nescafé: comprar 7, quedan 1
+  // =====================================================================
+  var FILL = { este: 1, eh: 1, em: 1, mmm: 1, bueno: 1, che: 1, ah: 1, ok: 1, dale: 1, favor: 1, porfa: 1, listo: 1 };
+  var SEP = { ",": 1, ";": 1, ".": 1, y: 1, e: 1, ni: 1, tambien: 1, despues: 1, ademas: 1, entonces: 1, ahora: 1, otra: 0 };
+  var LEAD = { de: 1, del: 1, el: 1, la: 1, los: 1, las: 1, mas: 1, nada: 1, por: 1, que: 1, unos: 1, unas: 1, algo: 1 };
+  var NUMW = { un: "1", uno: "1", una: "1", dos: "2", tres: "3", cuatro: "4", cinco: "5", seis: "6", siete: "7",
+               ocho: "8", nueve: "9", diez: "10", once: "11", doce: "12", trece: "13", catorce: "14", quince: "15",
+               veinte: "20", treinta: "30", cuarenta: "40", cincuenta: "50", cien: "100" };
+  var QTYW = { medio: 1, media: 1, mitad: 1, poco: 1, poca: 1, pocos: 1, pocas: 1, bastante: 1, varios: 1,
+               varias: 1, algunos: 1, algunas: 1, docena: 1, ymedio: 1, ymedia: 1, cuarto: 1 };
+  var UNIT = {};
+  ["kilo", "kg", "kilogramo", "gramo", "gr", "litro", "lt", "paquete", "botella", "lata", "caja", "bolsa",
+   "frasco", "docena", "maple", "sachet", "pote", "sobre", "tarro", "bidon", "pack", "unidad", "atado",
+   "planta", "cajon", "bandeja", "cuarto", "pieza", "horma", "barra", "tableta", "ymedio", "ymedia"]
+    .forEach(function (u) { UNIT[stem(u)] = 1; });
+
+  var MARKERS = [
+    // para comprar
+    ["necesito", "buy"], ["necesitamos", "buy"], ["comprar", "buy"], ["compra", "buy"], ["traer", "buy"],
+    ["trae", "buy"], ["anota", "buy"], ["anotame", "buy"], ["agrega", "buy"], ["agregame", "buy"],
+    ["pone", "buy"], ["poneme", "buy"], ["suma", "buy"], ["sumame", "buy"], ["quiero", "buy"],
+    ["falta", "buy"], ["faltan", "buy"], ["me falta", "buy"], ["me faltan", "buy"],
+    ["hay que comprar", "buy"], ["tengo que comprar", "buy"], ["no hay", "buy"], ["no tengo", "buy"],
+    ["no queda", "buy"], ["no quedan", "buy"], ["no me queda", "buy"], ["no me quedan", "buy"],
+    ["no nos queda", "buy"], ["no nos quedan", "buy"], ["se termino", "buy"], ["se terminaron", "buy"],
+    ["se acabo", "buy"], ["se acabaron", "buy"], ["tampoco hay", "buy"],
+    // cuánto queda
+    ["me queda", "have"], ["me quedan", "have"], ["nos queda", "have"], ["nos quedan", "have"],
+    ["queda", "have"], ["quedan", "have"], ["tengo", "have"], ["tenemos", "have"], ["hay", "have"],
+    ["todavia hay", "have"], ["todavia tengo", "have"], ["todavia queda", "have"], ["todavia me queda", "have"],
+    // queda poco
+    ["queda poco", "poco"], ["queda poca", "poco"], ["me queda poco", "poco"], ["me queda poca", "poco"],
+    ["quedan pocos", "poco"], ["quedan pocas", "poco"], ["me quedan pocos", "poco"], ["me quedan pocas", "poco"],
+    ["hay poco", "poco"], ["hay poca", "poco"], ["casi no hay", "poco"], ["casi no queda", "poco"],
+    ["casi no me queda", "poco"], ["se esta terminando", "poco"], ["se esta acabando", "poco"]
+  ].map(function (m) { return { w: m[0].split(" "), t: m[1] }; })
+   .sort(function (a, b) { return b.w.length - a.w.length; });
+
   function tokens(text) {
-    return text.toLowerCase()
-      .replace(/(\d)[.,](\d)/g, "$1#$2")          // 1,5 litros
-      .replace(/[¿?¡!:"()]/g, " ")
+    return String(text).toLowerCase()
+      .replace(/(\d)[.,](\d)/g, "$1#$2")                // 1,5 litros
+      .replace(/\s+y\s+medi([oa])\b/g, " ymedi$1")      // un kilo y medio
+      .replace(/[¿?¡!:"()\n]/g, " ")
       .replace(/([,;.])/g, " $1 ")
       .split(/\s+/).filter(Boolean)
-      .map(function (o) { return { o: o.replace("#", ","), n: norm(o) }; })
+      .map(function (o) {
+        var n = norm(o);
+        var shown = o.replace("#", ",").replace(/^ymedi([oa])$/, "y medi$1");
+        return { o: shown, n: n };
+      })
       .filter(function (t) { return t.n && !FILL[t.n]; });
   }
-  function stemsOf(name) {
-    return name.split(/\s+/).map(norm).filter(function (w) { return w && !STOP[w]; }).map(stem);
-  }
-  function variants(it) {
-    return [stemsOf(it.name)].concat((SYN[it.name] || []).map(stemsOf));
-  }
+  function isNum(n) { return /^\d+(#\d+)?$/.test(n) || NUMW.hasOwnProperty(n); }
+  function isQty(n) { return isNum(n) || QTYW[n] === 1; }
+  function isUnit(n) { return UNIT[stem(n)] === 1; }
+  function isProductWord(t) { return !isQty(t.n) && !isUnit(t.n) && !STOP[t.n] && !LEAD[t.n]; }
 
-  // Busca uno o varios productos dentro de un pedazo de frase
-  function matchGroup(group) {
-    var st = group.map(function (t) { return stem(t.n); });
-    var used = group.map(function () { return false; });
-    var found = [];
-
-    function tryVariant(v) {
-      var idx = [];
-      for (var a = 0; a < v.length; a++) {
-        var hit = -1;
-        for (var j = 0; j < st.length; j++) {
-          if (!used[j] && idx.indexOf(j) < 0 && st[j] === v[a]) { hit = j; break; }
-        }
-        if (hit < 0) return null;
-        idx.push(hit);
-      }
-      return idx;
+  // Un pedazo: [cantidad] [unidad] [de] producto
+  function parseSeg(toks) {
+    var i = 0;
+    while (i < toks.length && LEAD[toks[i].n]) i++;
+    var q = [];
+    while (i < toks.length) {
+      var t = toks[i];
+      if (isQty(t.n) || (q.length && isUnit(t.n)) ||
+          (!q.length && isUnit(t.n) && toks[i + 1] && (toks[i + 1].n === "de" || toks[i + 1].n === "del"))) {
+        q.push(t); i++;
+      } else break;
     }
-
-    // 1) coincidencias completas (prefiere el nombre más largo: "dulce de leche" antes que "leche")
-    for (;;) {
-      var best = null;
-      state.items.forEach(function (it) {
-        if (found.indexOf(it) >= 0) return;
-        variants(it).forEach(function (v) {
-          if (!v.length) return;
-          var idx = tryVariant(v);
-          if (idx && (!best || v.length > best.n)) best = { it: it, idx: idx, n: v.length };
-        });
-      });
-      if (!best) break;
-      best.idx.forEach(function (j) { used[j] = true; });
-      found.push(best.it);
-    }
-
-    // 2) si no hubo nada, coincidencia parcial con el nombre ("carne" -> "Carne picada")
-    if (!found.length) {
-      var bp = null;
-      state.items.forEach(function (it) {
-        [stemsOf(it.name)].forEach(function (v) {
-          var idx = [];
-          v.forEach(function (s) {
-            if (UNIT[s]) return;
-            for (var j = 0; j < st.length; j++) if (st[j] === s && idx.indexOf(j) < 0) { idx.push(j); break; }
-          });
-          var ratio = v.length ? idx.length / v.length : 0;
-          if (idx.length && ratio >= 0.5 && (!bp || ratio > bp.r)) bp = { it: it, idx: idx, r: ratio };
-        });
-      });
-      if (bp) { bp.idx.forEach(function (j) { used[j] = true; }); found.push(bp.it); }
-    }
-
-    // "pan rallado": si justo después del producto viene otra palabra que no es cantidad,
-    // en realidad es otro producto (se agrega como nuevo)
-    if (found.length === 1) {
-      var last = used.lastIndexOf(true), nx = group[last + 1];
-      if (nx && !STOP[nx.n] && !QTYWORD.test(nx.n) && !UNIT[stem(nx.n)]) return { items: [], rest: "" };
-    }
-
-    var rest = group.filter(function (t, j) { return !used[j]; });
-    while (rest.length && STOP[rest[0].n]) rest.shift();
-    while (rest.length && STOP[rest[rest.length - 1].n]) rest.pop();
-    return { items: found, rest: rest.map(function (t) { return t.o; }).join(" ") };
+    while (i < toks.length && (toks[i].n === "de" || toks[i].n === "del")) i++;
+    var p = toks.slice(i);
+    // "shampoo para mí" -> "shampoo"
+    if (p.length > 2 && p[p.length - 2].n === "para" && /^(mi|nosotros|casa|vos|el|ella)$/.test(p[p.length - 1].n)) p.splice(p.length - 2, 2);
+    while (p.length && (LEAD[p[p.length - 1].n] || STOP[p[p.length - 1].n])) p.pop();
+    var qty = q.map(function (t, k) {
+      var next = q[k + 1];
+      if (NUMW.hasOwnProperty(t.n) && !(next && (next.n === "poco" || next.n === "poca"))) return NUMW[t.n];
+      return t.o;
+    }).join(" ");
+    return { qty: qty, product: p.map(function (t) { return t.o; }).join(" ") };
   }
 
-  var UNIT = {};
-  ["paquete", "kilo", "kg", "gramo", "litro", "lata", "botella", "caja", "bolsa", "frasco", "unidad",
-   "docena", "maple", "sachet", "pote", "sobre", "taza", "cuarto", "poco", "rollo", "atado", "planta"]
-    .forEach(function (u) { UNIT[stem(u)] = 1; });
-  var QTYWORD = /^(\d+([.,]\d+)?|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|medio|media|mucho|mucha|muchos|muchas|varios|varias|algo|un poco)$/;
-
-  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-
-  // Devuelve una lista de acciones: {type: "no"|"hay"|"poco", item | newName, qty}
-  function parseVoz(text) {
-    var tk = tokens(text), segs = [], cur = null, pre = [];
+  function parseDictado(text) {
+    var tk = tokens(text), segs = [], cur = { t: null, toks: [] };
+    function close() { if (cur.toks.length) segs.push(cur); cur = { t: null, toks: [] }; }
     for (var i = 0; i < tk.length;) {
       var m = null;
       for (var k = 0; k < MARKERS.length && !m; k++) {
@@ -717,207 +517,624 @@
         for (var j = 0; j < w.length; j++) if (!tk[i + j] || tk[i + j].n !== w[j]) { ok = false; break; }
         if (ok) m = MARKERS[k];
       }
-      if (m) { cur = { t: m.t, toks: [] }; segs.push(cur); i += m.w.length; }
-      else { (cur ? cur.toks : pre).push(tk[i]); i++; }
+      if (m) { close(); cur.t = m.t; i += m.w.length; continue; }
+      if (SEP[tk[i].n]) { close(); i++; continue; }
+      // "2 leches 3 yogures": un número después de un producto empieza otro producto
+      if (isNum(tk[i].n) && cur.toks.some(isProductWord)) close();
+      cur.toks.push(tk[i]); i++;
     }
-    // "rollo de cocina no hay" (el producto antes de la frase)
-    if (segs.length && !segs[0].toks.some(function (t) { return !SEP[t.n]; })) segs[0].toks = pre;
+    close();
 
-    var actions = [], unknown = [];
-    segs.forEach(function (seg) {
-      var groups = [[]];
-      seg.toks.forEach(function (t) { if (SEP[t.n]) groups.push([]); else groups[groups.length - 1].push(t); });
-      groups.forEach(function (g) {
-        while (g.length && LEAD[g[0].n]) g.shift();
-        if (!g.length) return;
-        var r = matchGroup(g);
-        if (r.items.length) {
-          r.items.forEach(function (it) {
-            actions.push({ type: seg.t, item: it, qty: r.items.length === 1 ? r.rest : "" });
-          });
-        } else {
-          // producto nuevo: separar cantidad si dice "2 paquetes de ..."
-          var words = g.map(function (t) { return t.o; });
-          var qty = "", deAt = g.map(function (t) { return t.n; }).indexOf("de");
-          if (seg.t !== "no" && deAt > 0 && deAt < g.length - 1 && QTYWORD.test(g[0].n)) {
-            qty = words.slice(0, deAt).join(" ");
-            words = words.slice(deAt + 1);
-          }
-          var name = cap(words.join(" "));
-          if (name.length < 2) { unknown.push(words.join(" ")); return; }
-          actions.push({ type: seg.t, newName: name, qty: qty });
-        }
-      });
+    var out = [], unknown = [], last = null;
+    function entryFor(name) {
+      var k = keyOf(name);
+      for (var x = 0; x < out.length; x++) if (out[x].key === k) return out[x];
+      var e = { key: k, name: cap(name), buy: "", have: "" };
+      out.push(e);
+      return e;
+    }
+    segs.forEach(function (s) {
+      var p = parseSeg(s.toks), t = s.t || "buy";
+      if (t === "poco" && !p.qty) p.qty = "poco";
+      if (!p.product || !keyOf(p.product)) {
+        // "me queda uno" / "dos litros": se refiere al producto anterior
+        if (!p.qty) return;
+        if (!last) { unknown.push(s.toks.map(function (x) { return x.o; }).join(" ")); return; }
+        if (t === "buy") last.buy = p.qty; else last.have = p.qty;
+        return;
+      }
+      var e = entryFor(p.product);
+      if (p.qty) { if (t === "buy") e.buy = p.qty; else e.have = p.qty; }
+      last = e;
     });
-    if (!segs.length && text.trim()) unknown.push(text.trim());
-    return { actions: actions, unknown: unknown };
+    return { entries: out, unknown: unknown };
   }
 
-  var undoSnap = null;
-
-  function applyVoz(text) {
-    var res = parseVoz(text);
-    var lines = [], touched = [];
-    if (res.actions.length) undoSnap = JSON.stringify(state.items);
-    res.actions.forEach(function (a) {
-      var it = a.item, isNew = false;
-      if (!it) {
-        it = { id: uid(), name: a.newName, cat: "Otros", status: null, qty: "", poco: false, done: false };
-        state.items.push(it);
-        isNew = true;
-      }
+  function findByKey(k) {
+    for (var i = 0; i < state.items.length; i++) if (keyOf(state.items[i].name) === k) return state.items[i];
+    return null;
+  }
+  function upsert(e, inStore) {
+    var it = findByKey(e.key);
+    if (it) {
+      if (e.buy) it.buy = e.buy;
+      if (e.have) it.have = e.have;
       it.done = false;
-      if (a.type === "no") {
-        it.status = "no"; it.poco = false; it.qty = "";
-        lines.push("✘ No hay: <b>" + esc(it.name) + "</b>");
-      } else if (a.type === "poco") {
-        it.status = "hay"; it.poco = true; it.qty = a.qty || "poco";
-        lines.push("⚠️ Queda poco: <b>" + esc(it.name) + "</b> (va a la lista)");
-      } else {
-        it.status = "hay";
-        if (a.qty) { it.qty = a.qty; it.poco = /\bpoc[oa]s?\b/i.test(a.qty); }
-        lines.push("✔ Hay: <b>" + esc(it.name) + "</b>" + (it.qty ? " — " + esc(it.qty) : ""));
-      }
-      if (isNew) lines[lines.length - 1] += ' <span class="note">(nuevo)</span>';
-      touched.push(it.id);
-    });
-    res.unknown.forEach(function (u) {
-      lines.push("🤔 No entendí: “" + esc(u) + "”. Probá con “hay …” o “no hay …”.");
-    });
-    save(); render();
-    touched.forEach(function (id) {
-      var el = document.querySelector('.item[data-id="' + id + '"]');
-      if (el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
-    });
-    showPanel(res.actions.length ? "Listo, anoté:" : "No entendí 😕", "“" + text + "”", lines);
-    document.getElementById("vUndo").disabled = !res.actions.length;
+    } else {
+      it = { id: uid(), name: e.name, sec: e.sec || categorize(e.name), buy: e.buy || "", have: e.have || "",
+             done: false, disc: 0, inStore: !!inStore };
+      state.items.push(it);
+    }
+    return it;
   }
 
-  // ---------- panel y micrófono ----------
-  var vpanel = document.getElementById("vpanel");
-  var micBtn = document.getElementById("micBtn");
+  // =====================================================================
+  //  MICRÓFONO
+  // =====================================================================
   var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   var micOK = !!Rec && window.isSecureContext !== false;
-  var rec = null, listening = false, gotFinal = false;
+  var activeRec = null, timerT = null;
 
-  function showPanel(status, text, lines) {
-    document.getElementById("vstatus").textContent = status;
-    document.getElementById("vtext").textContent = text || "";
-    document.getElementById("vres").innerHTML = (lines || []).map(function (l) { return "<li>" + l + "</li>"; }).join("");
-    vpanel.classList.remove("hidden");
-    syncMic();
+  // Escucha una vez (hasta que la persona hace una pausa). h: {start, interim, final, end, error}
+  function listen(h) {
+    if (activeRec) { activeRec.stop(); return; }
+    if (navigator.onLine === false) { toast("Sin internet el dictado no anda. Escribilo, o dictalo en casa."); return; }
+    var r = new Rec(), finalTxt = "", t0 = Date.now();
+    r.lang = "es-AR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onstart = function () {
+      activeRec = r;
+      h.start && h.start(0);
+      timerT = setInterval(function () { h.start && h.start(Math.floor((Date.now() - t0) / 1000)); }, 500);
+    };
+    r.onresult = function (e) {
+      var txt = "", fin = false;
+      for (var i = 0; i < e.results.length; i++) { txt += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+      if (fin) finalTxt = txt;
+      h.interim && h.interim(txt);
+    };
+    r.onerror = function (e) { h.error && h.error(e.error); };
+    r.onend = function () {
+      activeRec = null; clearInterval(timerT);
+      if (finalTxt.trim()) h.final && h.final(finalTxt.trim());
+      h.end && h.end(!!finalTxt.trim());
+    };
+    try { r.start(); } catch (err) { activeRec = null; h.end && h.end(false); }
   }
-  function hidePanel() { vpanel.classList.add("hidden"); syncMic(); }
+  function micError(code) {
+    if (code === "not-allowed" || code === "service-not-allowed")
+      return "Hay que darle permiso al micrófono: tocá el candadito de arriba → Permisos → Micrófono.";
+    if (code === "network") return "El dictado necesita internet. Escribilo, o dictalo en casa.";
+    if (code === "no-speech") return "No te escuché. Tocá el micrófono y probá de nuevo.";
+    if (code === "aborted") return "";
+    return "Hubo un problema con el micrófono (" + code + ").";
+  }
+  function mmss(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
 
-  function syncMic() {
-    if (!micBtn) return;
-    micBtn.classList.toggle("hidden", !micOK || state.view !== "casa" || !vpanel.classList.contains("hidden"));
-    micBtn.classList.toggle("on", listening);
-    var again = document.getElementById("vAgain");
-    if (again) again.classList.toggle("hidden", !micOK);
+  // =====================================================================
+  //  PANTALLA: ARMAR LA LISTA
+  // =====================================================================
+  var undoSnap = null;
+
+  function renderArmar() {
+    var box = $("armarList");
+    if (!state.items.length) {
+      box.innerHTML = '<div class="empty">La lista está vacía.<br>Tocá el micrófono y decí lo que necesitás.</div>';
+      return;
+    }
+    var html = '<h2>Tu lista (' + state.items.length + ')</h2>';
+    grouped(state.items).forEach(function (g) {
+      if (!g.items.length) return;
+      html += "<h2>" + esc(g.sec) + "</h2>";
+      g.items.forEach(function (it) {
+        var q = qtyText(it);
+        html += '<button class="it" data-id="' + it.id + '"><span class="txt"><span class="nm">' + esc(it.name) +
+          "</span>" + (q ? '<br><span class="qt">' + esc(q) + "</span>" : "") + '</span><span class="go">✏️</span></button>';
+      });
+    });
+    box.innerHTML = html;
   }
 
-  function listen() {
-    if (!micOK) return;
-    if (listening && rec) { rec.stop(); return; }
-    rec = new Rec();
-    rec.lang = "es-AR";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-    gotFinal = false;
-    rec.onstart = function () {
-      listening = true; syncMic();
-      showPanel("🎤 Te escucho… hablá", "", []);
-      document.getElementById("vUndo").disabled = true;
-    };
-    rec.onresult = function (e) {
-      var txt = "";
-      for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-      document.getElementById("vtext").textContent = "“" + txt + "”";
-      if (e.results[e.results.length - 1].isFinal) { gotFinal = true; applyVoz(txt); }
-    };
-    rec.onerror = function (e) {
-      gotFinal = true;
-      var msg = e.error === "not-allowed" || e.error === "service-not-allowed"
-        ? "Hay que dar permiso al micrófono (tocá el candadito arriba en el navegador)."
-        : e.error === "no-speech" ? "No escuché nada. Tocá 🎤 Otra y probá de nuevo."
-        : "Hubo un problema con el micrófono (" + e.error + ").";
-      showPanel("😕 " + msg, "", []);
-      document.getElementById("vUndo").disabled = true;
-    };
-    rec.onend = function () {
-      listening = false; syncMic();
-      if (!gotFinal) { showPanel("No escuché nada", "Tocá 🎤 Otra y probá de nuevo.", []); document.getElementById("vUndo").disabled = true; }
-    };
-    try { rec.start(); } catch (err) { listening = false; syncMic(); }
+  function setMicUI(on, secs) {
+    var b = $("micBtn");
+    b.classList.toggle("on", on);
+    $("micTxt").textContent = on
+      ? "Te escucho… " + mmss(secs || 0) + "  (tocá para parar)"
+      : (state.draft ? "Tocá y seguí hablando" : "Tocá y decí lo que necesitás");
   }
 
-  if (!micOK) document.getElementById("noMic").classList.remove("hidden");
-  micBtn.addEventListener("click", listen);
-  document.getElementById("vAgain").addEventListener("click", listen);
-  document.getElementById("vClose").addEventListener("click", function () { if (listening && rec) rec.abort(); hidePanel(); });
-  document.getElementById("vUndo").addEventListener("click", function () {
-    if (!undoSnap) return;
-    state.items = JSON.parse(undoSnap);
-    undoSnap = null;
-    save(); render();
-    showPanel("↩ Deshecho", "", []);
-    document.getElementById("vUndo").disabled = true;
+  $("micBtn").addEventListener("click", function () {
+    if (!micOK) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
+    $("result").classList.add("hidden");
+    listen({
+      start: function (s) {
+        setMicUI(true, s);
+        if (!s) $("interim").textContent = "Hablá tranquila. Si hacés una pausa larga se corta: tocá de nuevo y seguí.";
+      },
+      interim: function (t) { $("interim").textContent = "“" + t + "”"; },
+      final: function (t) {
+        state.draft = state.draft.trim() ? state.draft.trim().replace(/[,.]?$/, ", ") + t : t;
+        $("draft").value = state.draft;
+        save();
+      },
+      error: function (code) { var m = micError(code); if (m) toast(m); },
+      end: function (got) {
+        setMicUI(false);
+        $("interim").textContent = got ? "Si te falta algo, tocá el micrófono y seguí. Cuando termines: “Listo”." : "";
+        $("doneBtn").disabled = !state.draft.trim();
+      }
+    });
   });
-  function sendText() {
-    var inp = document.getElementById("voiceText");
-    var t = inp.value.trim();
-    if (!t) { inp.focus(); return; }
-    inp.value = "";
-    inp.blur();
-    applyVoz(t);
+
+  $("draft").addEventListener("input", function () {
+    state.draft = $("draft").value; save();
+    $("doneBtn").disabled = !state.draft.trim();
+    setMicUI(false);
+  });
+
+  $("clearDraftBtn").addEventListener("click", function () {
+    if (!state.draft.trim()) return;
+    if (!confirm("¿Borrar lo que dictaste? (La lista no se toca.)")) return;
+    state.draft = ""; $("draft").value = ""; save();
+    $("doneBtn").disabled = true; $("interim").textContent = ""; setMicUI(false);
+  });
+
+  $("doneBtn").addEventListener("click", function () {
+    var text = state.draft.trim();
+    if (!text) return;
+    var res = parseDictado(text);
+    var box = $("result");
+    if (!res.entries.length) {
+      box.innerHTML = "<b>No entendí ningún producto 😕</b><br>Probá decir, por ejemplo: “necesito leche, dos kilos de papa”.";
+      box.classList.remove("hidden");
+      return;
+    }
+    undoSnap = JSON.stringify(state.items);
+    var lines = res.entries.map(function (e) {
+      var it = upsert(e);
+      var q = qtyText(it);
+      return "<li><b>" + esc(it.name) + "</b>" + (q ? " — " + esc(q) : "") + ' <span class="note">(' + esc(it.sec) + ")</span></li>";
+    });
+    state.draft = ""; $("draft").value = "";
+    save(); render();
+    box.innerHTML = "<b>Listo, agregué " + res.entries.length + (res.entries.length === 1 ? " cosa" : " cosas") + ":</b><ul>" +
+      lines.join("") + "</ul>" +
+      (res.unknown.length ? '<p class="note">No entendí: “' + esc(res.unknown.join("”, “")) + "”</p>" : "") +
+      '<button class="btn sec small" id="undoBtn">↩ Deshacer</button>';
+    box.classList.remove("hidden");
+    $("undoBtn").addEventListener("click", function () {
+      if (!undoSnap) return;
+      state.items = JSON.parse(undoSnap); undoSnap = null;
+      state.draft = text; $("draft").value = text;
+      save(); render();
+      box.classList.add("hidden");
+      toast("Listo, lo deshice. Lo dictado volvió al cuadro.");
+    });
+    $("interim").textContent = "";
+    setMicUI(false);
+  });
+
+  $("armarList").addEventListener("click", function (e) {
+    var b = e.target.closest(".it");
+    if (b) editItem(byId(b.getAttribute("data-id")));
+  });
+
+  $("wipeBtn").addEventListener("click", function () {
+    if (!state.items.length) return;
+    if (!confirm("¿Vaciar toda la lista? (El historial no se borra.)")) return;
+    undoSnap = JSON.stringify(state.items);
+    state.items = []; save(); render();
+    toast("Lista vacía");
+  });
+
+  $("orderBtn").addEventListener("click", openOrder);
+
+  // ---------- editar un producto ----------
+  function editItem(it) {
+    if (!it) return;
+    var sec = it.sec;
+    openSheet(
+      "<h3>✏️ " + esc(it.name) + "</h3>" +
+      '<label class="lbl">Nombre</label><input type="text" id="eName" value="' + esc(it.name) + '">' +
+      '<div class="row"><div><label class="lbl">Comprar</label><input type="text" id="eBuy" value="' + esc(it.buy) + '" placeholder="Ej: 7"></div>' +
+      '<div><label class="lbl">Quedan</label><input type="text" id="eHave" value="' + esc(it.have) + '" placeholder="Ej: 1"></div></div>' +
+      '<label class="lbl">Sección</label><div class="secs" id="eSecs">' +
+      state.order.map(function (s) { return '<button data-s="' + esc(s) + '" class="' + (s === sec ? "on" : "") + '">' + esc(s) + "</button>"; }).join("") +
+      "</div>" +
+      '<button class="btn" id="eSave" style="margin-top:16px">Guardar</button>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sec small" id="eCancel">Cancelar</button>' +
+      '<button class="btn red small" id="eDel">Borrar</button></div>',
+      function (sh) {
+        sh.querySelector("#eSecs").addEventListener("click", function (e) {
+          var b = e.target.closest("button"); if (!b) return;
+          sec = b.getAttribute("data-s");
+          sh.querySelectorAll("#eSecs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+        });
+        sh.querySelector("#eSave").addEventListener("click", function () {
+          var name = sh.querySelector("#eName").value.trim() || it.name;
+          it.name = cap(name);
+          it.buy = sh.querySelector("#eBuy").value.trim();
+          it.have = sh.querySelector("#eHave").value.trim();
+          if (sec !== it.sec) state.learn[keyOf(it.name)] = sec; // la próxima vez va directo ahí
+          it.sec = sec;
+          save(); closeSheet(); render();
+        });
+        sh.querySelector("#eCancel").addEventListener("click", closeSheet);
+        sh.querySelector("#eDel").addEventListener("click", function () {
+          state.items = state.items.filter(function (x) { return x !== it; });
+          save(); closeSheet(); render(); toast("Borrado: " + it.name);
+        });
+      });
   }
-  document.getElementById("voiceSend").addEventListener("click", sendText);
-  document.getElementById("voiceText").addEventListener("keydown", function (e) { if (e.key === "Enter") sendText(); });
 
-  window.__parseVoz = parseVoz; // para pruebas
+  // ---------- ordenar secciones ----------
+  var SEC_ALIAS = {
+    "Verdulería": "verduleria verdura fruta fruteria",
+    "Carnicería": "carniceria carne",
+    "Fiambrería": "fiambreria fiambre",
+    "Lácteos": "lacteo leche heladera",
+    "Panadería": "panaderia pan",
+    "Almacén": "almacen seco",
+    "Bebidas": "bebida gaseosa",
+    "Congelados": "congelado freezer",
+    "Limpieza": "limpieza",
+    "Perfumería": "perfumeria higiene",
+    "Mascotas": "mascota perro gato",
+    "Otros": "otro"
+  };
+  function parseOrder(text) {
+    var found = [];
+    tokens(text).forEach(function (t) {
+      var s = stem(t.n);
+      Object.keys(SEC_ALIAS).forEach(function (sec) {
+        if (found.indexOf(sec) < 0 && SEC_ALIAS[sec].split(" ").map(stem).indexOf(s) >= 0) found.push(sec);
+      });
+    });
+    return found;
+  }
+  function openOrder() {
+    function draw(sh) {
+      sh.querySelector("#oList").innerHTML = state.order.map(function (s, i) {
+        return '<div class="ord"><span class="n">' + (i + 1) + '</span><span class="s">' + esc(s) + "</span>" +
+          '<button data-i="' + i + '" data-d="-1" aria-label="Subir"' + (i === 0 ? " disabled" : "") + ">▲</button>" +
+          '<button data-i="' + i + '" data-d="1" aria-label="Bajar"' + (i === state.order.length - 1 ? " disabled" : "") + ">▼</button></div>";
+      }).join("");
+    }
+    openSheet(
+      "<h3>↕️ Orden de tu súper</h3>" +
+      '<p class="note" style="margin-top:0">Poné primero la sección por donde empezás a recorrer. Queda guardado.</p>' +
+      '<button class="mic" id="oMic"><span class="ic">🎤</span><span id="oMicTxt">Decir el orden</span></button>' +
+      '<div class="interim" id="oInterim">Ej: “limpieza, perfumería, almacén, verdulería, carnicería”</div>' +
+      '<div id="oList"></div>' +
+      '<button class="btn" id="oDone" style="margin-top:12px">Listo</button>',
+      function (sh) {
+        draw(sh);
+        sh.querySelector("#oList").addEventListener("click", function (e) {
+          var b = e.target.closest("button"); if (!b) return;
+          var i = +b.getAttribute("data-i"), d = +b.getAttribute("data-d"), j = i + d;
+          var tmp = state.order[i]; state.order[i] = state.order[j]; state.order[j] = tmp;
+          save(); draw(sh);
+        });
+        var oMic = sh.querySelector("#oMic");
+        if (!micOK) oMic.classList.add("hidden");
+        oMic.addEventListener("click", function () {
+          listen({
+            start: function (s) { oMic.classList.add("on"); sh.querySelector("#oMicTxt").textContent = "Te escucho… " + mmss(s); },
+            interim: function (t) { sh.querySelector("#oInterim").textContent = "“" + t + "”"; },
+            final: function (t) {
+              var f = parseOrder(t);
+              if (!f.length) { toast("No reconocí ninguna sección. Probá de nuevo."); return; }
+              state.order = f.concat(state.order.filter(function (s) { return f.indexOf(s) < 0; }));
+              save(); draw(sh);
+              toast("Orden guardado ✔");
+            },
+            error: function (code) { var m = micError(code); if (m) toast(m); },
+            end: function () { oMic.classList.remove("on"); sh.querySelector("#oMicTxt").textContent = "Decir el orden"; }
+          });
+        });
+        sh.querySelector("#oDone").addEventListener("click", function () { closeSheet(); render(); });
+      });
+  }
 
   // =====================================================================
-  //  INSTALAR COMO APP
+  //  PANTALLA: EN EL SÚPER
   // =====================================================================
+  var openDisc = null, addingSec = null;
+
+  function renderSuper() {
+    var box = $("superList"), html = "";
+    if (!state.items.length) {
+      html += '<div class="empty">No hay nada en la lista.<br>Armala en <b>📝 Armar lista</b>.</div>';
+    }
+    grouped(state.items).forEach(function (g) {
+      if (!g.items.length && g.sec !== MEAT) return;
+      if (!state.items.length && g.sec !== MEAT) return;
+      html += '<h2 id="sec-' + esc(g.sec) + '"><span>' + esc(g.sec) + '</span><button class="plus" data-add="' + esc(g.sec) +
+        '" aria-label="Agregar en ' + esc(g.sec) + '">+</button></h2>';
+      if (addingSec === g.sec) {
+        html += '<div class="addrow"><input type="text" id="addName" placeholder="¿Qué agregás?" autocomplete="off" enterkeyhint="done">' +
+          '<button class="btn" id="addGo">Agregar</button></div>';
+      }
+      if (!g.items.length) html += '<p class="note" style="margin:0 2px 8px">Nada anotado acá. Tocá + para agregar.</p>';
+      g.items.forEach(function (it) {
+        var q = qtyText(it);
+        var open = openDisc === it.id;
+        html += '<div class="spwrap' + (open ? " open" : "") + '"><div class="sp' + (it.done ? " done" : "") + '" data-id="' + it.id + '">' +
+          '<button class="tap" data-act="tick"><span class="chk">' + (it.done ? "✓" : "") + '</span><span><span class="nm">' + esc(it.name) + "</span>" +
+          (it.inStore ? '<span class="tag">nuevo</span>' : "") +
+          (q ? '<br><span class="qt">' + esc(q) + "</span>" : "") + "</span></button>" +
+          '<button class="pct' + (it.disc ? " on" : "") + '" data-act="disc" aria-label="Descuento">' + (it.disc ? "−" + it.disc + "%" : "%") + "</button></div>";
+        if (open) {
+          html += '<div class="chips" data-id="' + it.id + '">' + [5, 10, 15, 20].map(function (p) {
+            return '<button data-p="' + p + '" class="' + (it.disc === p ? "on" : "") + '">' + p + "%</button>";
+          }).join("") + '<button data-p="0">Sin</button></div>';
+        }
+        html += "</div>";
+      });
+    });
+    box.innerHTML = html;
+    var inp = $("addName");
+    if (inp) inp.focus();
+  }
+
+  function addInStore(name, sec) {
+    name = (name || "").trim();
+    if (!name) return null;
+    var it = upsert({ key: keyOf(name), name: cap(name), sec: sec }, true);
+    if (sec && it.sec !== sec) { it.sec = sec; state.learn[keyOf(it.name)] = sec; }
+    save();
+    return it;
+  }
+
+  $("superList").addEventListener("click", function (e) {
+    var add = e.target.closest("[data-add]");
+    if (add) {
+      var s = add.getAttribute("data-add");
+      addingSec = addingSec === s ? null : s;
+      renderSuper(); return;
+    }
+    if (e.target.id === "addGo") {
+      var it = addInStore($("addName").value, addingSec);
+      addingSec = null; renderSuper(); renderHeader();
+      if (it) toast("Agregado: " + it.name);
+      return;
+    }
+    var chip = e.target.closest(".chips button");
+    if (chip) {
+      var ci = byId(chip.parentNode.getAttribute("data-id"));
+      ci.disc = +chip.getAttribute("data-p");
+      openDisc = null; save(); renderSuper(); return;
+    }
+    var act = e.target.closest("[data-act]");
+    if (!act) return;
+    var row = act.closest(".sp"), item = byId(row.getAttribute("data-id"));
+    if (act.getAttribute("data-act") === "tick") {
+      item.done = !item.done; save();
+      row.classList.toggle("done", item.done);
+      row.querySelector(".chk").textContent = item.done ? "✓" : "";
+      renderHeader();
+    } else {
+      openDisc = openDisc === item.id ? null : item.id;
+      renderSuper();
+    }
+  });
+  $("superList").addEventListener("keydown", function (e) {
+    if (e.target.id === "addName" && e.key === "Enter") $("addGo").click();
+  });
+
+  $("otherSec").innerHTML = SECTIONS.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+  $("otherSec").value = "Otros";
+  function otherAdd() {
+    var it = addInStore($("otherName").value, $("otherSec").value);
+    if (!it) { $("otherName").focus(); return; }
+    $("otherName").value = "";
+    renderSuper(); renderHeader();
+    toast("Agregado: " + it.name + " (" + it.sec + ")");
+  }
+  $("otherAdd").addEventListener("click", otherAdd);
+  $("otherName").addEventListener("keydown", function (e) { if (e.key === "Enter") otherAdd(); });
+
+  $("turnoBtn").addEventListener("click", function () {
+    if (state.view !== "super") { state.view = "super"; save(); render(); }
+    var h = $("sec-" + MEAT);
+    if (!h) return;
+    h.scrollIntoView({ behavior: "smooth", block: "start" });
+    h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash");
+  });
+
+  $("shareBtn").addEventListener("click", function () {
+    var lines = ["🛒 *Lista del súper*"];
+    grouped(state.items.filter(function (it) { return !it.done; })).forEach(function (g) {
+      if (!g.items.length) return;
+      lines.push("", "*" + g.sec + "*");
+      g.items.forEach(function (it) { lines.push("• " + it.name + (it.buy ? " (" + it.buy + ")" : "")); });
+    });
+    if (lines.length === 1) { toast("No hay nada para comprar"); return; }
+    window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+  });
+
+  // ---------- terminar la compra ----------
+  function parseMoney(s) {
+    s = String(s || "").replace(/[^\d,.]/g, "");
+    if (!s) return null;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/\.\d{3}$/.test(s) || (s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+    var n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+  function money(n) {
+    if (n == null) return "sin total";
+    return "$ " + n.toLocaleString("es-AR", { maximumFractionDigits: 2 });
+  }
+
+  $("finishBtn").addEventListener("click", function () {
+    var bought = state.items.filter(function (it) { return it.done; });
+    if (!bought.length) { toast("Primero tachá lo que compraste"); return; }
+    var left = state.items.length - bought.length;
+    openSheet(
+      "<h3>🧾 Terminé la compra</h3>" +
+      '<label class="lbl" for="fTotal">¿Cuánto gastaste en total?</label>' +
+      '<input type="text" id="fTotal" class="money" inputmode="decimal" placeholder="$ 0" autocomplete="off">' +
+      '<p class="note">Compraste ' + bought.length + (bought.length === 1 ? " cosa" : " cosas") + "." +
+      (left ? " Lo que no tachaste (" + left + ") queda en la lista para la próxima." : "") + "</p>" +
+      '<button class="btn" id="fSave">Guardar</button>' +
+      '<button class="btn sec small" id="fCancel">Cancelar</button>',
+      function (sh) {
+        var inp = sh.querySelector("#fTotal");
+        setTimeout(function () { inp.focus(); }, 100);
+        sh.querySelector("#fCancel").addEventListener("click", closeSheet);
+        sh.querySelector("#fSave").addEventListener("click", function () {
+          var total = parseMoney(inp.value);
+          if (total == null && !confirm("¿Guardar sin el total?")) return;
+          var p = {
+            id: uid(), date: new Date().toISOString(), total: total,
+            items: state.items.map(function (it) {
+              return { name: it.name, buy: it.buy, have: it.have, disc: it.disc || 0, inStore: !!it.inStore, bought: !!it.done };
+            })
+          };
+          state.history.unshift(p);
+          state.items = state.items.filter(function (it) { return !it.done; });
+          state.items.forEach(function (it) { it.disc = 0; it.inStore = false; });
+          state.view = "hist";
+          save(); closeSheet(); render(); window.scrollTo(0, 0);
+          showTicket(p);
+        });
+      });
+  });
+
+  // =====================================================================
+  //  PANTALLA: HISTORIAL
+  // =====================================================================
+  function monthKey(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
+  function monthName(d) { return cap(d.toLocaleDateString("es-AR", { month: "long", year: "numeric" })); }
+  function dayName(d) { return cap(d.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "numeric" })); }
+
+  function renderHist() {
+    var box = $("histList");
+    if (!state.history.length) {
+      box.innerHTML = '<div class="empty">Todavía no hay compras guardadas.<br>Cuando termines en el súper, tocá <b>🧾 Terminé la compra</b>.</div>';
+      return;
+    }
+    var months = [], byM = {};
+    state.history.forEach(function (p) {
+      var d = new Date(p.date), k = monthKey(d);
+      if (!byM[k]) { byM[k] = { name: monthName(d), list: [], total: 0 }; months.push(k); }
+      byM[k].list.push(p);
+      byM[k].total += p.total || 0;
+    });
+    box.innerHTML = months.map(function (k) {
+      var m = byM[k];
+      return '<div class="month"><div class="mh"><b>' + esc(m.name) + "</b><span>" + money(m.total) + "</span></div>" +
+        '<p class="note" style="margin:0 2px 8px">' + m.list.length + (m.list.length === 1 ? " compra" : " compras") + " en el mes</p>" +
+        m.list.map(function (p) {
+          var n = p.items.filter(function (i) { return i.bought; }).length;
+          return '<button class="buy" data-id="' + p.id + '"><span>' + esc(dayName(new Date(p.date))) +
+            '<br><span class="m">' + n + (n === 1 ? " producto" : " productos") + " · ver ticket</span></span>" +
+            '<span class="t">' + money(p.total) + "</span></button>";
+        }).join("") + "</div>";
+    }).join("");
+  }
+  $("histList").addEventListener("click", function (e) {
+    var b = e.target.closest(".buy"); if (!b) return;
+    var id = b.getAttribute("data-id");
+    state.history.forEach(function (p) { if (p.id === id) showTicket(p); });
+  });
+
+  function showTicket(p) {
+    var d = new Date(p.date);
+    var bought = p.items.filter(function (i) { return i.bought; });
+    var missing = p.items.filter(function (i) { return !i.bought; });
+    function line(i, mark, cls) {
+      return '<div class="l' + (cls ? " " + cls : "") + '"><span>' + mark + "</span><span>" + esc(i.name) +
+        (i.buy ? " x" + esc(i.buy) : "") + (i.inStore ? " (agregado en el súper)" : "") + "</span><span>" +
+        (i.disc ? "-" + i.disc + "%" : "") + "</span></div>";
+    }
+    openSheet(
+      '<div class="ticket"><div class="c"><b>LISTA DEL SÚPER</b><br>' + esc(d.toLocaleDateString("es-AR")) + " " +
+      esc(d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })) + "</div><hr>" +
+      "<b>COMPRADO (" + bought.length + ")</b>" + bought.map(function (i) { return line(i, "✓"); }).join("") +
+      (missing.length ? "<hr><b>NO SE COMPRÓ (" + missing.length + ")</b>" + missing.map(function (i) { return line(i, "✗", "x"); }).join("") : "") +
+      '<hr><div class="tot"><span>TOTAL</span><span>' + money(p.total) + "</span></div></div>" +
+      '<button class="btn" id="tClose" style="margin-top:16px">Cerrar</button>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sec small" id="tEdit">Cambiar total</button>' +
+      '<button class="btn sec small" id="tDel">Borrar compra</button></div>',
+      function (sh) {
+        sh.querySelector("#tClose").addEventListener("click", closeSheet);
+        sh.querySelector("#tEdit").addEventListener("click", function () {
+          var v = prompt("Total gastado:", p.total == null ? "" : String(p.total).replace(".", ","));
+          if (v === null) return;
+          p.total = parseMoney(v); save(); renderHist(); showTicket(p);
+        });
+        sh.querySelector("#tDel").addEventListener("click", function () {
+          if (!confirm("¿Borrar esta compra del historial?")) return;
+          state.history = state.history.filter(function (x) { return x !== p; });
+          save(); closeSheet(); renderHist();
+        });
+      });
+  }
+
+  // =====================================================================
+  //  VENTANAS, ENCABEZADO Y NAVEGACIÓN
+  // =====================================================================
+  function openSheet(html, bind) {
+    $("sheet").innerHTML = html;
+    $("modal").classList.remove("hidden");
+    $("sheet").scrollTop = 0;
+    bind($("sheet"));
+  }
+  function closeSheet() {
+    if (activeRec) activeRec.abort();
+    $("modal").classList.add("hidden");
+    $("sheet").innerHTML = "";
+  }
+  $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeSheet(); });
+
+  function renderHeader() {
+    var v = state.view, t = $("title"), p = $("progress");
+    $("turnoBtn").classList.toggle("hidden", v !== "super");
+    if (v === "armar") {
+      t.textContent = "📝 Armar la lista";
+      p.textContent = state.items.length ? state.items.length + " productos anotados" : "Decí lo que necesitás comprar";
+    } else if (v === "super") {
+      var d = state.items.filter(function (it) { return it.done; }).length;
+      t.textContent = "🛒 En el súper";
+      p.textContent = state.items.length ? "Tachaste " + d + " de " + state.items.length : "";
+    } else {
+      t.textContent = "📅 Historial";
+      p.textContent = "Lo que compraste cada mes";
+    }
+  }
+
+  function render() {
+    ["armar", "super", "hist"].forEach(function (v) { $("view-" + v).classList.toggle("hidden", state.view !== v); });
+    document.querySelectorAll("nav button").forEach(function (b) {
+      b.setAttribute("aria-current", b.getAttribute("data-view") === state.view);
+    });
+    if (state.view === "armar") renderArmar();
+    if (state.view === "super") renderSuper();
+    if (state.view === "hist") renderHist();
+    renderHeader();
+  }
+
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (activeRec) activeRec.abort();
+      state.view = b.getAttribute("data-view");
+      openDisc = null; addingSec = null;
+      save(); render(); window.scrollTo(0, 0);
+    });
+  });
+
+  // ---------- inicio ----------
+  if (!micOK) $("noMic").classList.remove("hidden");
+  $("draft").value = state.draft;
+  $("doneBtn").disabled = !state.draft.trim();
+  setMicUI(false);
+
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
-  (function () {
-    var box = document.getElementById("installBox");
-    var btn = document.getElementById("installBtn");
-    var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-    var dismissed = false;
-    try { dismissed = localStorage.getItem("lista-super-noinstall") === "1"; } catch (e) {}
-    if (standalone || dismissed) return;
-    var deferred = null;
-    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-    window.addEventListener("beforeinstallprompt", function (e) {
-      e.preventDefault();
-      deferred = e;
-      box.classList.remove("hidden");
-    });
-    if (isIOS) {
-      document.getElementById("installTxt").innerHTML =
-        "<b>Instalala en el iPhone:</b><br>tocá <b>Compartir</b> (el cuadrado con la flechita ⬆️) y después <b>“Agregar a inicio”</b>.";
-      btn.classList.add("hidden");
-      box.classList.remove("hidden");
-    }
-    btn.addEventListener("click", function () {
-      if (!deferred) return;
-      deferred.prompt();
-      deferred.userChoice.then(function () { deferred = null; box.classList.add("hidden"); });
-    });
-    window.addEventListener("appinstalled", function () { box.classList.add("hidden"); toast("¡App instalada! ✔"); });
-    document.getElementById("installX").addEventListener("click", function () {
-      box.classList.add("hidden");
-      try { localStorage.setItem("lista-super-noinstall", "1"); } catch (e) {}
-    });
-  })();
-
+  window.__app = { parseDictado: parseDictado, categorize: categorize, parseOrder: parseOrder, parseMoney: parseMoney }; // para pruebas
   render();
 })();
 </script>

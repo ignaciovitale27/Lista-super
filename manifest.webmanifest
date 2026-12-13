@@ -1,7 +1,7 @@
 {
   "name": "Lista del Súper",
   "short_name": "Súper",
-  "description": "Revisá qué hay en casa y armá la lista de compras, también con la voz.",
+  "description": "Armá la lista del súper hablando, tachá en el súper y guardá lo gastado por mes.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,7 +10,17 @@
   "background_color": "#f6f7f4",
   "theme_color": "#2e7d32",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
