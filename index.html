@@ -896,6 +896,22 @@
   })();
   function noop() {}
 
+  // ---------- código secreto de la app ----------
+  // Igna abre una vez https://.../#codigo=XXXX y queda guardado en el celular. La mamá no escribe nada.
+  var CODE_KEY = "lista-super-codigo";
+  function appCode() { try { return localStorage.getItem(CODE_KEY) || ""; } catch (e) { return ""; } }
+  function readCodeFromUrl() {
+    var m = (location.hash + "&" + location.search).match(/[#?&]codigo=([^&#]+)/);
+    if (!m) return;
+    var c = decodeURIComponent(m[1]).trim();
+    try { localStorage.setItem(CODE_KEY, c); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}   // sacar el código de la barra
+    (pending || []).forEach(function (j) { if (j.lastError === "bad_code") j.lastError = ""; });
+    setTimeout(function () { toast("Código guardado ✔ Ya se puede dictar."); renderPending(); retryPending(); }, 2500);
+  }
+  readCodeFromUrl();
+  window.addEventListener("hashchange", readCodeFromUrl);
+
   // ---------- grabar el audio entero ----------
   // Se graba todo con MediaRecorder: no se corta con las pausas ni sin señal.
   // Al tocar "Listo" se manda a pasar a texto; si no hay señal queda guardado y se reintenta solo.
@@ -917,8 +933,15 @@
     return s;
   }
 
+  var MAX_REC_SECS = 15 * 60;   // máximo por lista (el servidor acepta hasta ~20 minutos)
   function setMicUI() {
     var b = $("micBtn"), s = Math.floor(recSecs());
+    if (rec.st === "recording" && s >= MAX_REC_SECS) {
+      pauseRec();
+      $("interim").textContent = "Llegaste a 15 minutos de grabación. Tocá “Listo” para armar la lista.";
+      toast("Llegaste al máximo de grabación. Tocá “Listo”.");
+      return;
+    }
     b.classList.toggle("on", rec.st === "recording");
     $("micTxt").textContent = rec.st === "recording" ? "Grabando… " + mmss(s) + " · tocá para pausar"
       : rec.st === "paused" ? "En pausa (" + mmss(s) + ") · tocá para seguir"
@@ -1019,9 +1042,10 @@
 
   $("micBtn").addEventListener("click", function () {
     if (!canRecord) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
+    if (rec.st === "idle" && recSecs() >= MAX_REC_SECS) { toast("Ya grabaste el máximo. Tocá “Listo” para armar la lista."); return; }
     if (rec.st === "idle") startRec();
     else if (rec.st === "recording") pauseRec();
-    else if (rec.st === "paused") resumeRec();
+    else if (rec.st === "paused") { if (recSecs() >= MAX_REC_SECS) { toast("Ya grabaste el máximo. Tocá “Listo”."); return; } resumeRec(); }
   });
 
   // si sale de la app, se cierra la toma (queda guardada) para no perder nada
@@ -1080,7 +1104,7 @@
     job.takes.forEach(function (t, i) { fd.append("audio", t.blob, "toma" + i + ext(t.mime)); });
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, 120000);
-    return fetch("api/lista", { method: "POST", body: fd, signal: ctl ? ctl.signal : undefined })
+    return fetch("api/lista", { method: "POST", body: fd, headers: { "X-App-Code": appCode() }, signal: ctl ? ctl.signal : undefined })
       .then(function (r) {
         clearTimeout(to);
         return r.json().catch(function () { return {}; }).then(function (d) {
@@ -1143,9 +1167,14 @@
   function renderPending() {
     var box = $("pending");
     if (!pending.length) { box.classList.add("hidden"); return; }
-    var noKey = pending.some(function (j) { return j.lastError === "no_key" || j.lastError === "bad_key"; });
+    var noKey = pending.some(function (j) { return /^(no_key|bad_key|no_app_code)$/.test(j.lastError); });
+    var noCode = pending.some(function (j) { return j.lastError === "bad_code"; }) || !appCode();
     box.innerHTML = "<b>🎙️ " + (pending.length === 1 ? "Hay 1 grabación esperando" : "Hay " + pending.length + " grabaciones esperando") +
-      "</b><br>" + (noKey
+      "</b><br>" + (pending.some(function (j) { return j.lastError === "too_big"; })
+        ? "La grabación es demasiado larga para pasarla. Descartala y dictá en partes más cortas."
+        : noCode
+        ? "Falta cargar el código de la app en este celular (lo tiene que hacer Igna)."
+        : noKey
         ? "Falta configurar el servicio de voz (lo tiene que hacer Igna)."
         : "Se pasa sola a la lista cuando haya señal.") +
       '<div class="row" style="margin-top:10px"><button class="btn small" id="pRetry">Reintentar ahora</button>' +

@@ -1,11 +1,17 @@
 // Netlify Function: recibe el audio (y/o texto) que dictó la usuaria, lo pasa a texto con
 // Groq Whisper y después arma la lista con un modelo de texto de Groq.
 // La clave NO está en el código: se lee de la variable de entorno GROQ_API_KEY (configurada en Netlify).
+// Además, la app tiene que mandar el código secreto APP_CODE (header x-app-code): sin él no se usa la cuota de Groq.
+
+import { createHash, timingSafeEqual } from "node:crypto";
 
 const GROQ = "https://api.groq.com/openai/v1";
 const STT_MODEL = process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo";
 const LLM_MODEL = process.env.GROQ_LLM_MODEL || "llama-3.3-70b-versatile";
-const MAX_BYTES = 20 * 1024 * 1024;
+// Netlify acepta hasta ~6 MB por pedido. A 32 kbps son unos 20 minutos de audio.
+const MAX_BYTES = 5.5 * 1024 * 1024;
+const MAX_FILES = 12;
+const MAX_TEXT = 5000;
 
 const SECCIONES = ["Limpieza", "Perfumería", "Almacén", "Bebidas", "Lácteos", "Fiambrería",
   "Carnicería", "Verdulería", "Panadería", "Congelados", "Mascotas", "Otros"];
@@ -90,6 +96,12 @@ async function armarLista(text, segments, key) {
   }
 }
 
+function sameCode(a, b) {
+  const ha = createHash("sha256").update(String(a)).digest();
+  const hb = createHash("sha256").update(String(b)).digest();
+  return timingSafeEqual(ha, hb);
+}
+
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
@@ -101,6 +113,12 @@ export default async (req) => {
     catch (e) { return json({ error: "origin" }, 403); }
   }
 
+  // Código secreto de la app (se carga una sola vez en el celular)
+  const appCode = process.env.APP_CODE;
+  if (!appCode || appCode.length < 8) return json({ error: "no_app_code" }, 500);
+  const sent = req.headers.get("x-app-code") || "";
+  if (!sent || !sameCode(sent, appCode)) return json({ error: "bad_code" }, 401);
+
   const key = process.env.GROQ_API_KEY;
   if (!key) return json({ error: "no_key" }, 500);
 
@@ -109,8 +127,10 @@ export default async (req) => {
 
   let form;
   try { form = await req.formData(); } catch (e) { return json({ error: "bad_request" }, 400); }
-  const text = String(form.get("text") || "").slice(0, 5000).trim();
+  const text = String(form.get("text") || "").slice(0, MAX_TEXT).trim();
   const files = form.getAll("audio").filter((f) => f && typeof f !== "string" && f.size > 0);
+  const total = files.reduce((n, f) => n + f.size, 0);
+  if (files.length > MAX_FILES || total > MAX_BYTES) return json({ error: "too_big" }, 413);
 
   const segments = [];
   try {

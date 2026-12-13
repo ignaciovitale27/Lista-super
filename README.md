@@ -54,6 +54,26 @@ la función `netlify/functions/lista.mjs` (dirección `/api/lista`).
 4. **Deploys → Trigger deploy → Deploy site** para que la función tome la clave.
 5. Probar: dictar algo y tocar "Listo". Si aparece "Falta configurar el servicio de voz", revisar los pasos 3 y 4.
 
+### Código secreto de la app (para que nadie más use la cuota de Groq)
+
+La función solo responde si la app manda el código correcto. La mamá no escribe nada: se carga una vez con un link.
+
+1. Inventar un código largo, por ejemplo `patricia-super-7f3k9q2m` (mínimo 8 caracteres, sin espacios).
+2. En Netlify: **Site configuration → Environment variables → Add a variable**. Key: `APP_CODE`, Value: el código.
+3. **Deploys → Trigger deploy → Deploy site**.
+4. En el celular de la mamá, abrir **una sola vez** en Chrome:
+   `https://TU-SITIO.netlify.app/#codigo=patricia-super-7f3k9q2m`
+   Aparece "Código guardado ✔" y el código desaparece de la barra de direcciones. Después instalar la app
+   como siempre (queda guardado también para la app instalada).
+5. Si alguna vez se cambia el código en Netlify, hay que volver a abrir el link con el código nuevo.
+
+Si falta el código, la app avisa "Falta cargar el código de la app en este celular" y la grabación queda guardada
+hasta que se cargue.
+
+### Límites
+- Cada lista puede grabar hasta **15 minutos** (después se pausa sola y pide tocar "Listo").
+- La función rechaza pedidos de más de 5,5 MB (Netlify acepta hasta ~6 MB).
+
 Opcional: si Groq cambia los nombres de los modelos, se pueden cambiar sin tocar el código con las variables
 `GROQ_STT_MODEL` (por defecto `whisper-large-v3-turbo`) y `GROQ_LLM_MODEL` (por defecto `llama-3.3-70b-versatile`).
 
