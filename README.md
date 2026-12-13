@@ -70,9 +70,16 @@ La función solo responde si la app manda el código correcto. La mamá no escri
 Si falta el código, la app avisa "Falta cargar el código de la app en este celular" y la grabación queda guardada
 hasta que se cargue.
 
-### Límites
-- Cada lista puede grabar hasta **15 minutos** (después se pausa sola y pide tocar "Listo").
+### Grabaciones largas y límites
+- Para ella es **una sola grabación continua**. Por dentro, la app la parte en pedazos de ~8 minutos
+  (unos 2 MB cada uno) que se pisan 2 segundos, los pasa a texto uno por uno, saca lo repetido en los cortes
+  y arma **una sola lista** con todo junto.
+- Si un pedazo falla o no hay señal, queda guardado y se reintenta solo; los pedazos que ya se pasaron a texto no se repiten.
+- Tope de seguridad: a los **55 minutos seguidos** avisa "Te quedan 5 minutos" y a los **60** se pausa sola,
+  sin perder nada. Tocando el micrófono sigue sumando a la misma lista (no hay tope total).
 - La función rechaza pedidos de más de 5,5 MB (Netlify acepta hasta ~6 MB).
+
+La función tiene dos modos: `stt` (pasa un pedazo de audio a texto) y `lista` (arma la lista con todo el texto).
 
 Opcional: si Groq cambia los nombres de los modelos, se pueden cambiar sin tocar el código con las variables
 `GROQ_STT_MODEL` (por defecto `whisper-large-v3-turbo`) y `GROQ_LLM_MODEL` (por defecto `llama-3.3-70b-versatile`).

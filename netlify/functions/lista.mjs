@@ -11,6 +11,7 @@ const LLM_MODEL = process.env.GROQ_LLM_MODEL || "llama-3.3-70b-versatile";
 // Netlify acepta hasta ~6 MB por pedido. A 32 kbps son unos 20 minutos de audio.
 const MAX_BYTES = 5.5 * 1024 * 1024;
 const MAX_FILES = 12;
+const MAX_SEGMENTS = 2000;
 const MAX_TEXT = 5000;
 
 const SECCIONES = ["Limpieza", "Perfumería", "Almacén", "Bebidas", "Lácteos", "Fiambrería",
@@ -127,10 +128,24 @@ export default async (req) => {
 
   let form;
   try { form = await req.formData(); } catch (e) { return json({ error: "bad_request" }, 400); }
+  const mode = String(form.get("mode") || "");
   const text = String(form.get("text") || "").slice(0, MAX_TEXT).trim();
   const files = form.getAll("audio").filter((f) => f && typeof f !== "string" && f.size > 0);
   const total = files.reduce((n, f) => n + f.size, 0);
   if (files.length > MAX_FILES || total > MAX_BYTES) return json({ error: "too_big" }, 413);
+
+  // Modo "lista": la app ya pasó a texto cada pedazo y manda todo junto para armar una sola lista
+  if (mode === "lista") {
+    let segs = [];
+    try { segs = JSON.parse(String(form.get("segments") || "[]")); } catch (e) { return json({ error: "bad_request" }, 400); }
+    if (!Array.isArray(segs) || segs.length > MAX_SEGMENTS) return json({ error: "too_big" }, 413);
+    segs = segs.map((x) => ({ text: String((x && x.text) || "").slice(0, 600).trim() }));
+    const all = [text, ...segs.map((x) => x.text)].filter(Boolean).join(" ");
+    if (!all) return json({ text: "", items: [] });
+    let its = null;
+    try { its = await armarLista(text, segs, key); } catch (e) { its = null; }
+    return json({ text: all, items: its });
+  }
 
   const segments = [];
   try {
@@ -146,6 +161,9 @@ export default async (req) => {
   } catch (e) {
     return json({ error: e.code || "stt", status: e.status, detail: e.detail }, 502);
   }
+
+  // Modo "stt": solo pasar un pedazo de audio a texto
+  if (mode === "stt") return json({ text: segments.map((s) => s.text).join(" "), segments });
 
   const fullText = [text, ...segments.map((s) => s.text)].filter(Boolean).join(" ");
   if (!fullText) return json({ text: "", segments, items: [] });

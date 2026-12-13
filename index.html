@@ -821,7 +821,6 @@
     if (code === "aborted") return "";
     return "Hubo un problema con el micrófono (" + code + ").";
   }
-  function mmss(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
 
   // =====================================================================
   //  PANTALLA: ARMAR LA LISTA
@@ -913,11 +912,18 @@
   window.addEventListener("hashchange", readCodeFromUrl);
 
   // ---------- grabar el audio entero ----------
-  // Se graba todo con MediaRecorder: no se corta con las pausas ni sin señal.
-  // Al tocar "Listo" se manda a pasar a texto; si no hay señal queda guardado y se reintenta solo.
+  // Para ella es una sola grabación continua. Por dentro se parte en pedazos de ~8 minutos
+  // (cada uno entra cómodo en el límite de Netlify) que se pisan 2 segundos, para no perder
+  // nada en el corte; después se saca lo repetido. Tope de seguridad: 60 minutos seguidos.
   var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  var rec = { st: "idle", mr: null, stream: null, take: null, t0: 0, prev: 0, timer: null, ctx: null, an: null, raf: 0 };
-  var takes = [];        // tomas grabadas todavía sin "Listo" (también guardadas en el celular)
+  var T = window.LS_TEST || {};          // solo para pruebas
+  var TAKE_SECS = T.takeSecs || 8 * 60;  // largo de cada pedazo
+  var OVERLAP = T.overlap || 2;          // segundos que se pisan dos pedazos
+  var WARN_SECS = T.warnSecs || 55 * 60; // aviso "te quedan 5 minutos"
+  var MAX_SESS = T.maxSess || 60 * 60;   // pausa automática
+  var rec = { st: "idle", mr: null, stream: null, take: null, old: null, timer: null, ctx: null, an: null, raf: 0,
+              sessAcc: 0, sessT0: 0, warned: false };
+  var takes = [];        // pedazos grabados todavía sin "Listo" (también guardados en el celular)
 
   function pickMime() {
     var c = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
@@ -926,22 +932,69 @@
     }
     return "";
   }
+  function takeSecs(t) { return (t.acc || 0) + (t.running ? (Date.now() - t.t0) / 1000 : 0); }
   function recSecs() {
     var s = 0;
-    takes.forEach(function (t) { if (t !== rec.take) s += t.dur || 0; });
-    if (rec.take) s += rec.prev + (rec.st === "recording" ? (Date.now() - rec.t0) / 1000 : 0);
+    takes.forEach(function (t) { s += Math.max(0, takeSecs(t) - (t.overlap || 0)); });
     return s;
   }
+  function sessSecs() { return rec.sessAcc + (rec.st === "recording" ? (Date.now() - rec.sessT0) / 1000 : 0); }
 
-  var MAX_REC_SECS = 15 * 60;   // máximo por lista (el servidor acepta hasta ~20 minutos)
+  function newRecorder(stream, overlap) {
+    var mime = pickMime(), opts = { audioBitsPerSecond: 32000 }, mr;
+    if (mime) opts.mimeType = mime;
+    try { mr = new MediaRecorder(stream, opts); } catch (e) { mr = new MediaRecorder(stream); }
+    var take = { id: uid(), mime: mr.mimeType || mime || "audio/webm", chunks: [], dur: 0, overlap: overlap || 0,
+                 created: Date.now(), acc: 0, t0: Date.now(), running: true };
+    mr.ondataavailable = function (e) {
+      if (!e.data || !e.data.size) return;
+      take.chunks.push(e.data);
+      take.dur = takeSecs(take);
+      idb.put("takes", take).catch(noop);   // se guarda cada 4 segundos por si se cierra la app
+    };
+    takes.push(take);
+    mr.start(4000);
+    return { mr: mr, take: take };
+  }
+  function finishTake(mr, take) {
+    return new Promise(function (res) {
+      take.acc = takeSecs(take); take.running = false; take.dur = take.acc;
+      mr.onstop = function () { setTimeout(function () { idb.put("takes", take).then(res, res); }, 0); };
+      try { mr.stop(); } catch (e) { res(); }
+    });
+  }
+  // empezar el pedazo siguiente y cerrar el anterior 2 segundos después
+  function rotate() {
+    if (rec.old) return;
+    var r = newRecorder(rec.stream, OVERLAP);
+    rec.old = { mr: rec.mr, take: rec.take, timer: setTimeout(stopOld, OVERLAP * 1000) };
+    rec.mr = r.mr; rec.take = r.take;
+  }
+  function stopOld() {
+    var o = rec.old;
+    if (!o) return Promise.resolve();
+    rec.old = null; clearTimeout(o.timer);
+    return finishTake(o.mr, o.take);
+  }
+
   function setMicUI() {
-    var b = $("micBtn"), s = Math.floor(recSecs());
-    if (rec.st === "recording" && s >= MAX_REC_SECS) {
-      pauseRec();
-      $("interim").textContent = "Llegaste a 15 minutos de grabación. Tocá “Listo” para armar la lista.";
-      toast("Llegaste al máximo de grabación. Tocá “Listo”.");
-      return;
+    if (rec.st === "recording") {
+      if (!rec.old && takeSecs(rec.take) >= TAKE_SECS) rotate();
+      var ss = sessSecs();
+      if (ss >= MAX_SESS) {
+        stopRec().then(function () {
+          var m = "Pasaron 60 minutos: pausé la grabación. No se perdió nada. Tocá el micrófono para seguir, o “Listo”.";
+          $("interim").textContent = m; toast(m);
+        });
+        return;
+      }
+      if (ss >= WARN_SECS && !rec.warned) {
+        rec.warned = true;
+        toast("Te quedan 5 minutos de grabación");
+        $("interim").textContent = "Te quedan 5 minutos. Después se pausa sola y podés seguir tocando el micrófono.";
+      }
     }
+    var b = $("micBtn"), s = Math.floor(recSecs());
     b.classList.toggle("on", rec.st === "recording");
     $("micTxt").textContent = rec.st === "recording" ? "Grabando… " + mmss(s) + " · tocá para pausar"
       : rec.st === "paused" ? "En pausa (" + mmss(s) + ") · tocá para seguir"
@@ -949,6 +1002,10 @@
       : "Tocá y decí lo que necesitás";
     $("level").classList.toggle("hidden", rec.st !== "recording");
     $("doneBtn").disabled = working || !(state.draft.trim() || takes.length);
+  }
+  function mmss(s) {
+    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = ("0" + (s % 60)).slice(-2);
+    return h ? h + ":" + ("0" + m).slice(-2) + ":" + x : m + ":" + x;
   }
 
   function startMeter(stream) {
@@ -987,19 +1044,10 @@
     rec.st = "starting";
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       .then(function (stream) {
-        var mime = pickMime(), opts = { audioBitsPerSecond: 32000 }, mr;
-        if (mime) opts.mimeType = mime;
-        try { mr = new MediaRecorder(stream, opts); } catch (e) { mr = new MediaRecorder(stream); }
-        var take = { id: uid(), mime: mr.mimeType || mime || "audio/webm", chunks: [], dur: 0, created: Date.now() };
-        takes.push(take);
-        rec.mr = mr; rec.stream = stream; rec.take = take; rec.prev = 0; rec.t0 = Date.now(); rec.st = "recording";
-        mr.ondataavailable = function (e) {
-          if (!e.data || !e.data.size) return;
-          take.chunks.push(e.data);
-          if (rec.take === take) take.dur = rec.prev + (rec.st === "recording" ? (Date.now() - rec.t0) / 1000 : 0);
-          idb.put("takes", take).catch(noop);   // se guarda cada 4 segundos por si se cierra la app
-        };
-        mr.start(4000);
+        rec.stream = stream;
+        var r = newRecorder(stream, 0);
+        rec.mr = r.mr; rec.take = r.take; rec.st = "recording";
+        rec.sessAcc = 0; rec.sessT0 = Date.now(); rec.warned = false;
         startMeter(stream);
         clearInterval(rec.timer);
         rec.timer = setInterval(setMicUI, 500);
@@ -1010,9 +1058,11 @@
   }
   function pauseRec() {
     if (rec.st !== "recording") return;
+    stopOld();
     try { rec.mr.pause(); } catch (e) {}
     try { rec.mr.requestData(); } catch (e) {}
-    rec.prev += (Date.now() - rec.t0) / 1000;
+    rec.take.acc = takeSecs(rec.take); rec.take.running = false;
+    rec.sessAcc += (Date.now() - rec.sessT0) / 1000;
     rec.st = "paused";
     stopMeter(); setMicUI();
     $("interim").textContent = "En pausa. Tocá el micrófono para seguir, o “Listo” si terminaste.";
@@ -1020,35 +1070,33 @@
   function resumeRec() {
     if (rec.st !== "paused") return;
     try { rec.mr.resume(); } catch (e) {}
-    rec.t0 = Date.now(); rec.st = "recording";
+    rec.take.t0 = Date.now(); rec.take.running = true;
+    rec.sessT0 = Date.now(); rec.st = "recording";
     startMeter(rec.stream); setMicUI();
     $("interim").textContent = "Grabando. Cuando termines, tocá “Listo”.";
   }
-  // Cierra la toma actual y espera a que quede guardada
+  // Cierra la grabación y espera a que todo quede guardado
   function stopRec() {
-    return new Promise(function (res) {
-      if (!rec.mr) { res(); return; }
-      var mr = rec.mr, take = rec.take;
-      if (rec.st === "recording") rec.prev += (Date.now() - rec.t0) / 1000;
-      take.dur = rec.prev;
-      mr.onstop = function () { setTimeout(function () { idb.put("takes", take).then(res, res); }, 0); };
-      rec.mr = null; rec.take = null; rec.st = "idle";
-      clearInterval(rec.timer); stopMeter();
-      try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-      try { mr.stop(); } catch (e) { res(); }
-      setMicUI();
+    if (!rec.mr) return Promise.resolve();
+    var mr = rec.mr, take = rec.take, stream = rec.stream;
+    if (rec.st === "recording") rec.sessAcc += (Date.now() - rec.sessT0) / 1000;
+    rec.mr = null; rec.take = null; rec.st = "idle";
+    clearInterval(rec.timer); stopMeter();
+    var p = Promise.all([stopOld(), finishTake(mr, take)]).then(function () {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     });
+    setMicUI();
+    return p;
   }
 
   $("micBtn").addEventListener("click", function () {
     if (!canRecord) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
-    if (rec.st === "idle" && recSecs() >= MAX_REC_SECS) { toast("Ya grabaste el máximo. Tocá “Listo” para armar la lista."); return; }
     if (rec.st === "idle") startRec();
     else if (rec.st === "recording") pauseRec();
-    else if (rec.st === "paused") { if (recSecs() >= MAX_REC_SECS) { toast("Ya grabaste el máximo. Tocá “Listo”."); return; } resumeRec(); }
+    else if (rec.st === "paused") resumeRec();
   });
 
-  // si sale de la app, se cierra la toma (queda guardada) para no perder nada
+  // si sale de la app, se cierra la grabación (queda guardada) para no perder nada
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && (rec.st === "recording" || rec.st === "paused")) {
       stopRec().then(function () { $("interim").textContent = "Guardé lo que grabaste. Tocá el micrófono para seguir."; });
@@ -1086,7 +1134,9 @@
       if (!text && !tk.length) return;
       var job = {
         id: uid(), created: Date.now(), text: text,
-        takes: tk.map(function (t) { return { id: t.id, mime: t.mime, dur: t.dur, blob: new Blob(t.chunks, { type: t.mime }) }; })
+        takes: tk.map(function (t) {
+          return { id: t.id, mime: t.mime, dur: t.dur, overlap: t.overlap || 0, blob: new Blob(t.chunks, { type: t.mime }) };
+        })
       };
       takes = []; idb.clear("takes").catch(noop);
       state.draft = ""; $("draft").value = ""; save();
@@ -1098,10 +1148,10 @@
 
   function ext(m) { return /mp4/.test(m) ? ".m4a" : /ogg/.test(m) ? ".ogg" : ".webm"; }
 
-  function sendJob(job) {
+  function post(fields, audio) {
     var fd = new FormData();
-    fd.append("text", job.text || "");
-    job.takes.forEach(function (t, i) { fd.append("audio", t.blob, "toma" + i + ext(t.mime)); });
+    Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); });
+    if (audio) fd.append("audio", audio.blob, "pedazo" + ext(audio.mime));
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, 120000);
     return fetch("api/lista", { method: "POST", body: fd, headers: { "X-App-Code": appCode() }, signal: ctl ? ctl.signal : undefined })
@@ -1114,14 +1164,77 @@
       }, function (err) { clearTimeout(to); err.code = "net"; throw err; });
   }
 
+  // ---------- juntar los pedazos sacando lo repetido en los cortes ----------
+  function wtoks(text) {
+    return String(text || "").trim().split(/\s+/).filter(function (w) { return norm(w).replace(/[,;.#]/g, ""); });
+  }
+  function wn(w) { return norm(w).replace(/[,;.#]/g, ""); }
+  function mergeTakes(tks) {
+    var out = [];
+    tks.forEach(function (t, ti) {
+      var segs = (t.segs || []).map(function (s) { return { take: ti, start: s.start, end: s.end, text: String(s.text || "").trim() }; })
+        .filter(function (s) { return s.text; });
+      if (ti > 0 && out.length && segs.length) {
+        var prev = [];
+        out.slice(-6).forEach(function (s) { prev = prev.concat(wtoks(s.text).map(wn)); });
+        prev = prev.slice(-40);
+        var next = [];
+        segs.slice(0, 6).forEach(function (s) { next = next.concat(wtoks(s.text).map(wn)); });
+        next = next.slice(0, 40);
+        var cut = 0;
+        // el final del pedazo anterior que se repite al principio del siguiente
+        for (var m = Math.min(25, prev.length, next.length); m >= 1 && !cut; m--) {
+          var a = prev.slice(prev.length - m), b = next.slice(0, m), eq = 0;
+          for (var i = 0; i < m; i++) if (a[i] === b[i]) eq++;
+          if (eq === m && (m >= 2 || (t.overlap && segs[0].start < t.overlap))) cut = m;
+          else if (m >= 4 && eq >= Math.ceil(m * 0.75) && a[m - 1] === b[m - 1]) cut = m;
+        }
+        if (cut) {
+          var left = cut;
+          segs = segs.map(function (s) {
+            if (!left) return s;
+            var w = wtoks(s.text);
+            var drop = Math.min(left, w.length);
+            left -= drop;
+            return { take: s.take, start: s.start, end: s.end, text: w.slice(drop).join(" ") };
+          }).filter(function (s) { return s.text; });
+        } else if (t.overlap) {
+          // no se encontró la repetición: se saca solo lo que cae entero dentro de los 2 segundos pisados
+          segs = segs.filter(function (s) { return s.end > t.overlap - 0.2; });
+        }
+      }
+      out = out.concat(segs);
+    });
+    return out;
+  }
+
   function processJob(job, interactive) {
-    setWorking(true, job.takes.length ? "Pasando el audio a texto…" : "Armando la lista…");
-    var p = navigator.onLine === false ? Promise.reject(Object.assign(new Error("offline"), { code: "net" })) : sendJob(job);
-    return p.then(function (d) {
+    var n = job.takes.length;
+    setWorking(true, n ? "Pasando el audio a texto…" : "Armando la lista…");
+    var chain = navigator.onLine === false ? Promise.reject(Object.assign(new Error("offline"), { code: "net" })) : Promise.resolve();
+    // 1) cada pedazo se pasa a texto por separado (si ya se hizo antes, no se repite)
+    job.takes.forEach(function (t, i) {
+      chain = chain.then(function () {
+        if (t.segs) return;
+        if (n > 1) setWorking(true, "Pasando el audio a texto… (" + (i + 1) + " de " + n + ")");
+        return post({ mode: "stt" }, t).then(function (d) {
+          t.segs = Array.isArray(d.segments) ? d.segments : [];
+          return idb.put("jobs", job).catch(noop);
+        });
+      });
+    });
+    // 2) se juntan los textos y se arma una sola lista
+    return chain.then(function () {
+      setWorking(true, "Armando la lista…");
+      var segments = mergeTakes(job.takes);
+      if (!segments.length && !job.text) return { text: "", segments: [], items: [] };
+      return post({ mode: "lista", text: job.text || "", segments: JSON.stringify(segments) })
+        .then(function (d) { return { text: d.text, segments: segments, items: d.items }; });
+    }).then(function (d) {
       applyResult(job, d, interactive);
       return forgetJob(job).then(function () { return keepAudio(job); });
     }).catch(function (err) {
-      if (!job.takes.length) {   // solo texto escrito: se arma con el diccionario del celular
+      if (!n) {   // solo texto escrito: se arma con el diccionario del celular
         applyResult(job, { text: job.text, segments: [], items: null }, interactive);
         return;
       }
@@ -1748,7 +1861,7 @@
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
-  window.__app = { player: function () { return player; }, correctName: correctName, parseDictado: parseDictado, categorize: categorize, parseOrder: parseOrder, parseMoney: parseMoney }; // para pruebas
+  window.__app = { mergeTakes: mergeTakes, player: function () { return player; }, correctName: correctName, parseDictado: parseDictado, categorize: categorize, parseOrder: parseOrder, parseMoney: parseMoney }; // para pruebas
   render();
 })();
 </script>
