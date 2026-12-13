@@ -6,11 +6,16 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 ## Cómo se usa
 
 ### 📝 Armar lista (en casa)
-- Tocar el micrófono y decir lo que hace falta, como sale:
-  *"necesito 7 Nescafé, me queda uno"*, *"dos kilos de papa"*, *"detergente, lavandina"*, *"queda poco aceite"*.
-- Lo dictado se va sumando en el cuadro. Si el micrófono se corta por una pausa, se toca de nuevo y se sigue.
-- Al terminar: **"✅ Listo, armar la lista"**. Recién ahí se cargan los productos, cada uno en su sección,
-  con cuánto comprar y cuánto queda. Hay **Deshacer**.
+- Tocar el micrófono y decir lo que hace falta, como sale, con las pausas que quiera:
+  *"café, me queda un Nescafé, tengo que comprar 6"*, *"dos kilos de papa"*, *"detergente, faltan 2"*.
+- Se graba el audio entero (no se corta con las pausas, ni sin wifi). Tocar el micrófono otra vez lo pausa.
+- Al terminar: **"✅ Listo, armar la lista"**. El audio se pasa a texto (Groq Whisper) y un modelo de texto
+  arma la lista: ignora muletillas ("a ver, arranco por la cocina"), corrige palabras mal entendidas
+  ("vergente" → Detergente) y pone cada producto en su sección con cuánto comprar y cuánto queda. Hay **Deshacer**.
+- Si no hay señal o falla, la grabación queda guardada en el celular y se pasa sola cuando vuelve internet.
+- Si dijo una cantidad pero no se entendió el producto, aparece en **amarillo "¿Qué era?"** con
+  **▶ Escuchar** para oír ese pedacito y escribir qué era.
+- También se puede escribir en el cuadro. Sin señal, lo escrito se arma con un diccionario local de productos.
 - Tocando un producto se corrige (nombre, cantidades, sección). Si se cambia la sección, la app la recuerda.
 - **"Ordenar las secciones como en mi súper"**: se ordena una vez (con flechas o dictando
   *"limpieza, perfumería, almacén…"*) y queda fijo.
@@ -36,7 +41,28 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 
 Cada cambio que se suba a `main` se publica solo, y la app instalada se actualiza sola.
 
+## Configurar el dictado (Groq, gratis)
+
+El audio se pasa a texto con Groq. La clave **no está en el código**: la guarda Netlify y la usa
+la función `netlify/functions/lista.mjs` (dirección `/api/lista`).
+
+1. Entrar a https://console.groq.com y crear una cuenta (se puede con Google). No pide tarjeta.
+2. Menú **API Keys → Create API Key**, ponerle un nombre (ej. "lista-super") y **copiar la clave**
+   (empieza con `gsk_`). Se muestra una sola vez.
+3. En Netlify, dentro del sitio: **Site configuration → Environment variables → Add a variable →
+   Add a single variable**. Key: `GROQ_API_KEY`, Value: la clave. Guardar.
+4. **Deploys → Trigger deploy → Deploy site** para que la función tome la clave.
+5. Probar: dictar algo y tocar "Listo". Si aparece "Falta configurar el servicio de voz", revisar los pasos 3 y 4.
+
+Opcional: si Groq cambia los nombres de los modelos, se pueden cambiar sin tocar el código con las variables
+`GROQ_STT_MODEL` (por defecto `whisper-large-v3-turbo`) y `GROQ_LLM_MODEL` (por defecto `llama-3.3-70b-versatile`).
+
+Con el plan gratis de Groq no se cobra nada: si se llegara al límite diario, la grabación queda
+esperando y se reintenta después. La función solo acepta pedidos que vienen de la propia app.
+
 ## Privacidad
-- No hay servidor ni base de datos: la lista y el historial están solo en el celular donde se usa.
+- La lista y el historial están solo en el celular donde se usa (no hay base de datos).
+- Lo que se dicta se manda a Groq para pasarlo a texto y armar la lista; no se guarda en ningún servidor propio.
+  Los últimos audios quedan en el celular para poder escucharlos ("¿Qué era?").
 - La página no aparece en buscadores (`noindex`) y tiene cabeceras de seguridad (`netlify.toml`).
 - Si se desinstala la app o se borran los datos de Chrome, se pierde lo guardado.

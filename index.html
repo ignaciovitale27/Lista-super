@@ -149,6 +149,14 @@
   .result ul { margin: 8px 0 12px; padding-left: 22px; }
   .result li { margin: 4px 0; }
 
+  .level { height: 10px; background: var(--green-soft); border-radius: 6px; margin: 12px 4px 0; overflow: hidden; }
+  .level > div { height: 100%; width: 0; background: var(--red); border-radius: 6px; transition: width .08s; }
+  .pending {
+    background: #fff6d6; border: 2px solid #f0cf62; border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .warn { background: #fff6d6; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+
   /* --- lista para armar --- */
   .it {
     display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
@@ -160,6 +168,14 @@
   .it .nm { font-size: 21px; font-weight: 800; word-break: break-word; }
   .it .qt { color: var(--muted); font-size: 18px; font-weight: 600; }
   .it .go { font-size: 20px; opacity: .7; }
+  .it.unsure { background: #fff6d6; border: 2px solid #f0cf62; padding: 10px 10px 10px 18px; }
+  .it .itmain { flex: 1; min-width: 0; background: none; border: none; text-align: left; padding: 4px 0; cursor: pointer; }
+  .it .heard { color: #6b5a12; font-size: 17px; font-style: italic; }
+  .play {
+    flex: none; border: 2px solid #e0b93a; background: #fff; color: #6b5a12; border-radius: 14px;
+    padding: 12px 12px; font-size: 17px; font-weight: 800; cursor: pointer;
+  }
+  .sp.unsure { background: #fff6d6; border-color: #f0cf62; }
 
   /* --- súper --- */
   .turno {
@@ -359,11 +375,13 @@
 <main>
   <!-- ARMAR LA LISTA -->
   <section id="view-armar">
+    <div class="pending hidden" id="pending"></div>
     <div class="card">
       <button class="mic" id="micBtn"><span class="ic">🎤</span><span id="micTxt">Tocá y decí lo que necesitás</span></button>
+      <div class="level hidden" id="level"><div id="levelBar"></div></div>
       <div class="interim" id="interim"></div>
       <p class="note hidden" id="noMic">En este celular no anda el micrófono de la app. Escribí abajo o usá el 🎤 del teclado.</p>
-      <label class="lbl" for="draft">Lo que dictaste (podés corregirlo):</label>
+      <label class="lbl" for="draft">También podés escribir acá:</label>
       <textarea id="draft" placeholder="Ej: necesito 7 Nescafé, me queda uno. Dos kilos de papa. Detergente."></textarea>
       <button class="btn" id="doneBtn">✅ Listo, armar la lista</button>
       <button class="btn sec small" id="clearDraftBtn">Borrar lo dictado</button>
@@ -504,10 +522,10 @@
     "Fiambrería": "jamon queso salame mortadela paleta salchicha fiambre salamin leberwurst queso_rallado queso_cremoso queso_de_maquina panceta bondiola_feteada lomito",
     "Lácteos": "leche yogur yogurt manteca crema dulce_de_leche queso_crema ricota huevo casancrem serenisima sancor danone postrecito margarina cindor chocolatada leche_en_polvo queso_untable finlandia mendicrim",
     "Panadería": "pan facturas medialuna pan_lactal bizcocho prepizza tostada budin pan_de_hamburguesa pan_de_pancho grisin chipa",
-    "Almacén": "yerba azucar cafe nescafe dolca te mate_cocido fideo arroz harina aceite sal pimienta vinagre galletita galleta mayonesa ketchup mostaza atun arveja lenteja poroto garbanzo pure tomate_triturado pure_de_tomate salsa caldo knorr polenta avena cereal mermelada cacao nesquik edulcorante aceituna picadillo pate sardina alfajor chocolate caramelo snack papas_fritas mani pan_rallado rebozador levadura gelatina flan premezcla vainilla conserva sopa condimento oregano provenzal pimenton comino miel bizcochito granola maicena fecula durazno_en_almibar choclo_en_lata lata_de_tomate tapas_de_empanada tapas_de_tarta",
+    "Almacén": "yerba azucar cafe nescafe dolca te mate_cocido fideo arroz harina aceite sal pimienta vinagre galletita galleta mayonesa ketchup mostaza atun arveja lenteja poroto garbanzo pure tomate_triturado pure_de_tomate salsa caldo knorr polenta avena cereal mermelada cacao nesquik edulcorante aceituna picadillo pate sardina alfajor chocolate caramelo snack papas_fritas mani pan_rallado rebozador levadura gelatina flan premezcla vainilla conserva sopa condimento oregano provenzal pimenton comino miel bizcochito granola maicena fecula durazno_en_almibar choclo_en_lata lata_de_tomate tapas_de_empanada tapas_de_tarta papel_de_cocina rollo_de_cocina servilleta film papel_aluminio papel_manteca fosforo",
     "Bebidas": "agua soda gaseosa coca coca_cola sprite fanta pepsi jugo cepita tang clight cerveza vino fernet aperitivo gancia sidra champagne energizante levite aquarius baggio speed agua_mineral agua_con_gas villavicencio",
     "Congelados": "helado hielo congelado patitas nuggets papas_congeladas empanadas_congeladas pizza_congelada verduras_congeladas bastoncitos",
-    "Limpieza": "detergente lavandina jabon_para_la_ropa jabon_en_polvo jabon_liquido suavizante esponja trapo rejilla bolsas_de_basura bolsa_de_residuo residuo consorcio papel_de_cocina rollo_de_cocina servilleta limpiador cif mr_musculo desengrasante lustramuebles insecticida raid fuyi espiral virulana guante escoba secador balde trapo_de_piso cera poett procenex ayudin lysoform desinfectante aromatizante glade harpic pastilla_de_inodoro fosforo encendedor film papel_aluminio papel_manteca skip ala ariel magistral quitamanchas vivere odex lavavajillas limpiavidrios cloro lejia pastillas_para_el_inodoro",
+    "Limpieza": "detergente lavandina jabon_para_la_ropa jabon_en_polvo jabon_liquido suavizante esponja trapo rejilla bolsas_de_basura bolsa_de_residuo residuo consorcio limpiador cif mr_musculo desengrasante lustramuebles insecticida raid fuyi espiral virulana guante escoba secador balde trapo_de_piso cera poett procenex ayudin lysoform desinfectante aromatizante glade harpic pastilla_de_inodoro encendedor skip ala ariel magistral quitamanchas vivere odex lavavajillas limpiavidrios cloro lejia pastillas_para_el_inodoro",
     "Perfumería": "papel_higienico papel_de_baño jabon shampoo champu acondicionador crema_de_enjuague pasta_de_dientes pasta_dental cepillo_de_dientes desodorante toallita toallas_femeninas protector_diario tampon pañal algodon hisopo crema_de_manos crema_corporal protector_solar afeitadora maquinita espuma_de_afeitar alcohol alcohol_en_gel curita perfume colonia enjuague_bucal hilo_dental pañuelito carilina higienol elite colgate sedal dove rexona axe pantene elvive nivea repelente off tintura",
     "Mascotas": "alimento_para_perro comida_para_perro alimento_para_gato comida_para_gato piedras_sanitarias perro gato dog_chow pedigree whiskas cat_chow"
   };
@@ -529,13 +547,79 @@
     return best ? best.sec : "Otros";
   }
 
+  // ---------- diccionario de productos comunes (para corregir palabras mal entendidas) ----------
+  var CANON_TXT = {
+    "Almacén": "Yerba|Azúcar|Café|Nescafé|Té|Mate cocido|Fideos|Arroz|Harina|Aceite|Sal|Pimienta|Vinagre|Galletitas|Galletitas de agua|Mayonesa|Ketchup|Mostaza|Atún|Arvejas|Lentejas|Porotos|Garbanzos|Puré de tomate|Tomate triturado|Caldo|Polenta|Avena|Cereales|Mermelada|Cacao|Edulcorante|Aceitunas|Picadillo|Paté|Sardinas|Alfajores|Chocolate|Caramelos|Papas fritas|Maní|Pan rallado|Rebozador|Levadura|Gelatina|Flan|Bizcochitos|Maicena|Tapas de empanada|Tapas de tarta|Rollos de cocina|Papel de cocina|Servilletas|Film|Papel aluminio|Papel manteca|Fósforos",
+    "Lácteos": "Leche|Yogur|Manteca|Crema|Dulce de leche|Queso crema|Ricota|Huevos|Margarina|Leche en polvo|Postrecitos|Chocolatada",
+    "Fiambrería": "Jamón|Queso|Queso rallado|Salame|Mortadela|Paleta|Salchichas|Panceta|Queso cremoso",
+    "Carnicería": "Carne picada|Milanesas|Pollo|Asado|Vacío|Matambre|Nalga|Bife|Chorizo|Morcilla|Cerdo|Costillas|Peceto|Cuadril|Osobuco|Hamburguesas|Pescado|Merluza|Supremas|Pata muslo|Alitas|Lomo|Carnaza|Hígado|Bondiola|Roast beef|Tapa de asado|Tira de asado",
+    "Verdulería": "Papa|Batata|Cebolla|Tomate|Lechuga|Zanahoria|Zapallo|Zapallito|Berenjena|Morrón|Ajo|Perejil|Acelga|Espinaca|Rúcula|Choclo|Palta|Bananas|Manzanas|Peras|Naranjas|Mandarinas|Limones|Uvas|Frutillas|Duraznos|Kiwi|Ananá|Melón|Sandía|Pomelo|Apio|Puerro|Remolacha|Brócoli|Coliflor|Chauchas|Pepino|Cebolla de verdeo|Champiñones",
+    "Panadería": "Pan|Pan lactal|Facturas|Medialunas|Bizcochos|Prepizza|Tostadas|Budín|Pan de hamburguesa|Pan de pancho",
+    "Bebidas": "Agua|Soda|Gaseosa|Coca Cola|Jugo|Cerveza|Vino|Fernet|Agua con gas|Agua saborizada",
+    "Congelados": "Helado|Hielo|Patitas de pollo|Nuggets|Papas congeladas|Verduras congeladas|Pizza congelada",
+    "Limpieza": "Detergente|Lavandina|Jabón para la ropa|Jabón en polvo|Jabón líquido|Suavizante|Esponjas|Trapo de piso|Rejilla|Bolsas de basura|Bolsas de residuos|Limpiador|Desengrasante|Lustramuebles|Insecticida|Virulana|Guantes|Escoba|Secador|Desinfectante|Aromatizante|Pastillas para el inodoro|Limpiavidrios|Quitamanchas|Alcohol",
+    "Perfumería": "Papel higiénico|Jabón|Shampoo|Acondicionador|Crema de enjuague|Pasta de dientes|Cepillo de dientes|Desodorante|Toallitas|Toallas femeninas|Protectores diarios|Pañales|Algodón|Hisopos|Crema de manos|Protector solar|Afeitadora|Espuma de afeitar|Alcohol en gel|Curitas|Enjuague bucal|Hilo dental|Pañuelitos|Repelente",
+    "Mascotas": "Alimento para perro|Alimento para gato|Piedras sanitarias"
+  };
+  // pronunciación parecida: v/b, z/s, c/s, ll/y, h muda
+  function phon(s) {
+    return norm(String(s).replace(/ñ/gi, "ni")).replace(/[,;.#]/g, "")
+      .replace(/ch/g, "x").replace(/h/g, "").replace(/v/g, "b").replace(/z/g, "s")
+      .replace(/c([ei])/g, "s$1").replace(/qu/g, "k").replace(/c/g, "k").replace(/ll/g, "y")
+      .replace(/(.)\1+/g, "$1");
+  }
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) d[i] = [i];
+    for (j = 0; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  var CANON = [];
+  Object.keys(CANON_TXT).forEach(function (sec) {
+    CANON_TXT[sec].split("|").forEach(function (name) {
+      CANON.push({ name: name, sec: sec, p: phon(name.replace(/\s+/g, "")), k: keyOf(name) });
+      KEYWORDS.push({ st: stemsOf(name), sec: sec });
+    });
+  });
+  // "vergente" -> "Detergente", "avisante" -> "Suavizante"; si ya es un producto conocido, se deja
+  function correctName(name) {
+    name = cap(String(name || "").trim());
+    var al = ALIAS[String(name).split(/\s+/).map(norm).join(" ")];
+    if (al) return al;
+    var k = keyOf(name);
+    for (var i = 0; i < CANON.length; i++) if (CANON[i].k === k) return name;
+    if (state.learn[k] || categorize(name) !== "Otros") return name;
+    var p = phon(name.replace(/\s+/g, "")), best = null, bd = 1e9;
+    if (p.length < 5) return name;
+    CANON.forEach(function (c) { var d = lev(p, c.p); if (d < bd) { bd = d; best = c; } });
+    var len = Math.max(p.length, best.p.length);
+    return best && 1 - bd / len >= 0.69 ? best.name : name;
+  }
+  var ROOMS = { cocina: 1, bano: 1, lavadero: 1, heladera: 1, alacena: 1, despensa: 1, freezer: 1, living: 1,
+                patio: 1, habitacion: 1, dormitorio: 1, comedor: 1, placard: 1, casa: 1 };
+  function isRoom(name) {
+    var w = String(name).split(/\s+/).map(norm).filter(function (x) { return x && !STOP[x]; });
+    return w.length === 1 && ROOMS[w[0]] === 1;
+  }
+  var GENERIC = { fruta: 1, frutas: 1, verdura: 1, verduras: 1, limpieza: 1, perfumeria: 1, almacen: 1, lacteos: 1,
+                  bebidas: 1, fiambres: 1, congelados: 1, cosas: 1, mercaderia: 1 };
+  var ALIAS = { champu: "Shampoo", champo: "Shampoo", champoo: "Shampoo", "papel de bano": "Papel higiénico",
+                "rollo de cocina": "Rollos de cocina", "rollos de papel de cocina": "Rollos de cocina", coca: "Coca Cola",
+                lavavajilla: "Detergente", "jabon de lavar": "Jabón para la ropa", "jabon de la ropa": "Jabón para la ropa",
+                dentifrico: "Pasta de dientes", "pasta dental": "Pasta de dientes", mantequilla: "Manteca" };
+  var ADJ = { grande: 1, grandes: 1, chico: 1, chica: 1, chicos: 1, chicas: 1, mediano: 1, mediana: 1, entero: 1,
+              entera: 1, enteros: 1, enteras: 1, nuevo: 1, nueva: 1, igual: 1, mismo: 1, misma: 1, todo: 1 };
+
   // =====================================================================
   //  ENTENDER LO DICTADO
   //  "necesito 7 Nescafé, me queda uno" -> Nescafé: comprar 7, quedan 1
   // =====================================================================
-  var FILL = { este: 1, eh: 1, em: 1, mmm: 1, bueno: 1, che: 1, ah: 1, ok: 1, dale: 1, favor: 1, porfa: 1, listo: 1 };
+  var FILL = { este: 1, eh: 1, ehh: 1, em: 1, mm: 1, mmm: 1, bueno: 1, che: 1, ah: 1, ahh: 1, ok: 1, dale: 1, favor: 1, porfa: 1, listo: 1,
+               ver: 1, arranco: 1, empiezo: 1, empecemos: 1, sigo: 1, seguimos: 1, vamos: 1, veamos: 1, creo: 1, eso: 1, es: 1, todo: 1, nomas: 1, mira: 1, digo: 1 };
   var SEP = { ",": 1, ";": 1, ".": 1, y: 1, e: 1, ni: 1, tambien: 1, despues: 1, ademas: 1, entonces: 1, ahora: 1, otra: 0 };
-  var LEAD = { de: 1, del: 1, el: 1, la: 1, los: 1, las: 1, mas: 1, nada: 1, por: 1, que: 1, unos: 1, unas: 1, algo: 1 };
+  var LEAD = { de: 1, del: 1, el: 1, la: 1, los: 1, las: 1, mas: 1, nada: 1, por: 1, que: 1, unos: 1, unas: 1, algo: 1, a: 1, para: 1, con: 1 };
   var NUMW = { un: "1", uno: "1", una: "1", dos: "2", tres: "3", cuatro: "4", cinco: "5", seis: "6", siete: "7",
                ocho: "8", nueve: "9", diez: "10", once: "11", doce: "12", trece: "13", catorce: "14", quince: "15",
                veinte: "20", treinta: "30", cuarenta: "40", cincuenta: "50", cien: "100" };
@@ -544,13 +628,14 @@
   var UNIT = {};
   ["kilo", "kg", "kilogramo", "gramo", "gr", "litro", "lt", "paquete", "botella", "lata", "caja", "bolsa",
    "frasco", "docena", "maple", "sachet", "pote", "sobre", "tarro", "bidon", "pack", "unidad", "atado",
-   "planta", "cajon", "bandeja", "cuarto", "pieza", "horma", "barra", "tableta", "ymedio", "ymedia"]
+   "planta", "cajon", "bandeja", "cuarto", "pieza", "horma", "barra", "tableta", "ymedio", "ymedia", "rollo"]
     .forEach(function (u) { UNIT[stem(u)] = 1; });
 
   var MARKERS = [
     // para comprar
     ["necesito", "buy"], ["necesitamos", "buy"], ["comprar", "buy"], ["compra", "buy"], ["traer", "buy"],
-    ["trae", "buy"], ["anota", "buy"], ["anotame", "buy"], ["agrega", "buy"], ["agregame", "buy"],
+    ["trae", "buy"], ["anota", "buy"], ["anotame", "buy"], ["compro", "buy"], ["compramos", "buy"], ["llevo", "buy"],
+    ["llevar", "buy"], ["hay que traer", "buy"], ["tengo que traer", "buy"], ["agrega", "buy"], ["agregame", "buy"],
     ["pone", "buy"], ["poneme", "buy"], ["suma", "buy"], ["sumame", "buy"], ["quiero", "buy"],
     ["falta", "buy"], ["faltan", "buy"], ["me falta", "buy"], ["me faltan", "buy"],
     ["hay que comprar", "buy"], ["tengo que comprar", "buy"], ["no hay", "buy"], ["no tengo", "buy"],
@@ -588,6 +673,12 @@
   function isUnit(n) { return UNIT[stem(n)] === 1; }
   function isProductWord(t) { return !isQty(t.n) && !isUnit(t.n) && !STOP[t.n] && !LEAD[t.n]; }
 
+  function startsProduct(toks, i) {
+    var st = stemsOf(toks.slice(i).map(function (t) { return t.o; }).join(" ")), s0 = stem(toks[i].n);
+    return KEYWORDS.some(function (kw) {
+      return kw.st.length > 1 && kw.st[0] === s0 && kw.st.every(function (x) { return st.indexOf(x) >= 0; });
+    });
+  }
   // Un pedazo: [cantidad] [unidad] [de] producto
   function parseSeg(toks) {
     var i = 0;
@@ -595,6 +686,7 @@
     var q = [];
     while (i < toks.length) {
       var t = toks[i];
+      if (isUnit(t.n) && startsProduct(toks, i)) break;
       if (isQty(t.n) || (q.length && isUnit(t.n)) ||
           (!q.length && isUnit(t.n) && toks[i + 1] && (toks[i + 1].n === "de" || toks[i + 1].n === "del"))) {
         q.push(t); i++;
@@ -635,23 +727,37 @@
     function entryFor(name) {
       var k = keyOf(name);
       for (var x = 0; x < out.length; x++) if (out[x].key === k) return out[x];
-      var e = { key: k, name: cap(name), buy: "", have: "" };
+      var e = { key: k, name: correctName(name), buy: "", have: "" };
       out.push(e);
       return e;
     }
     segs.forEach(function (s) {
       var p = parseSeg(s.toks), t = s.t || "buy";
       if (t === "poco" && !p.qty) p.qty = "poco";
+      var pw = p.product.split(/\s+/).map(norm).filter(function (w) { return w && !STOP[w]; });
+      if (p.product && (isRoom(p.product) || pw.every(function (w) { return ADJ[w] === 1; }) ||
+          (!p.qty && pw.length === 1 && GENERIC[pw[0]] === 1))) p.product = "";
       if (!p.product || !keyOf(p.product)) {
         // "me queda uno" / "dos litros": se refiere al producto anterior
         if (!p.qty) return;
-        if (!last) { unknown.push(s.toks.map(function (x) { return x.o; }).join(" ")); return; }
+        // si el producto anterior ya tenía esa cantidad, es otro producto que no se entendió ("¿Qué era?")
+        if (!last || (t === "buy" ? last.buy : last.have)) { unknown.push(s.toks.map(function (x) { return x.o; }).join(" ")); return; }
         if (t === "buy") last.buy = p.qty; else last.have = p.qty;
         return;
       }
       var e = entryFor(p.product);
       if (p.qty) { if (t === "buy") e.buy = p.qty; else e.have = p.qty; }
       last = e;
+    });
+    // "carne" sin cantidad + "un kilo de carne picada": queda solo el más completo
+    out = out.filter(function (e) {
+      if (e.buy || e.have) return true;
+      var st = e.key.split(" ");
+      return !out.some(function (o) {
+        if (o === e) return false;
+        var ot = o.key.split(" ");
+        return ot.length > st.length && st.every(function (x) { return ot.indexOf(x) >= 0; });
+      });
     });
     return { entries: out, unknown: unknown };
   }
@@ -667,7 +773,8 @@
       if (e.have) it.have = e.have;
       it.done = false;
     } else {
-      it = { id: uid(), name: e.name, sec: e.sec || categorize(e.name), buy: e.buy || "", have: e.have || "",
+      var c = categorize(e.name);   // lo que ella eligió antes > diccionario > lo que sugiere el modelo
+      it = { id: uid(), name: e.name, sec: e.sec || (c !== "Otros" ? c : (e.llmSec || "Otros")), buy: e.buy || "", have: e.have || "",
              done: false, disc: 0, inStore: !!inStore };
       state.items.push(it);
     }
@@ -727,8 +834,20 @@
       box.innerHTML = '<div class="empty">La lista está vacía.<br>Tocá el micrófono y decí lo que necesitás.</div>';
       return;
     }
-    var html = '<h2>Tu lista (' + state.items.length + ')</h2>';
-    grouped(state.items).forEach(function (g) {
+    var html = "";
+    var unsure = state.items.filter(function (it) { return it.unsure; });
+    if (unsure.length) {
+      html += "<h2>¿Qué era?</h2>";
+      unsure.forEach(function (it) {
+        var q = qtyText(it);
+        html += '<div class="it unsure"><button class="itmain" data-id="' + it.id + '"><span class="nm">¿Qué era?</span>' +
+          (q ? '<br><span class="qt">' + esc(q) + "</span>" : "") +
+          (it.heard ? '<br><span class="heard">Dijo: “' + esc(it.heard) + "”</span>" : "") + "</button>" +
+          (it.clip ? '<button class="play" data-play="' + it.id + '">▶ Escuchar</button>' : "") + "</div>";
+      });
+    }
+    html += '<h2>Tu lista (' + (state.items.length - unsure.length) + ')</h2>';
+    grouped(state.items.filter(function (it) { return !it.unsure; })).forEach(function (g) {
       if (!g.items.length) return;
       html += "<h2>" + esc(g.sec) + "</h2>";
       g.items.forEach(function (it) {
@@ -740,167 +859,407 @@
     box.innerHTML = html;
   }
 
-  // ---------- dictado continuo ----------
-  // Chrome en Android corta el reconocimiento después de una pausa corta.
-  // Mientras el micrófono esté "prendido", cada vez que se corta lo volvemos a iniciar solos,
-  // y lo reconocido se va sumando al borrador. Se apaga con "Listo" o con "Pausar".
-  var dict = { on: false, rec: null, t0: 0, timer: null, interim: "", netErr: 0, fastEnds: 0 };
+  // ---------- guardar en el celular (IndexedDB): grabaciones y pendientes ----------
+  var idb = (function () {
+    var dbp = null;
+    function db() {
+      if (!dbp) dbp = new Promise(function (res, rej) {
+        var r = indexedDB.open("lista-super", 1);
+        r.onupgradeneeded = function () {
+          var d = r.result;
+          d.createObjectStore("takes", { keyPath: "id" });   // grabación en curso (todavía sin "Listo")
+          d.createObjectStore("jobs", { keyPath: "id" });    // grabaciones esperando pasar a texto
+          d.createObjectStore("audios", { keyPath: "id" });  // audios ya procesados (para "escuchar")
+        };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error); };
+      });
+      return dbp;
+    }
+    function run(store, mode, fn) {
+      return db().then(function (d) {
+        return new Promise(function (res, rej) {
+          var t = d.transaction(store, mode), out, rq = fn(t.objectStore(store));
+          if (rq) rq.onsuccess = function () { out = rq.result; };
+          t.oncomplete = function () { res(out); };
+          t.onerror = t.onabort = function () { rej(t.error); };
+        });
+      });
+    }
+    return {
+      put: function (s, v) { return run(s, "readwrite", function (o) { return o.put(v); }); },
+      get: function (s, k) { return run(s, "readonly", function (o) { return o.get(k); }); },
+      del: function (s, k) { return run(s, "readwrite", function (o) { return o.delete(k); }); },
+      all: function (s) { return run(s, "readonly", function (o) { return o.getAll(); }); },
+      clear: function (s) { return run(s, "readwrite", function (o) { return o.clear(); }); }
+    };
+  })();
+  function noop() {}
 
-  function appendDraft(t) {
-    t = String(t || "").trim();
-    if (!t) return;
-    state.draft = state.draft.trim() ? state.draft.trim().replace(/[,.]?$/, ", ") + t : t;
-    var d = $("draft");
-    d.value = state.draft;
-    d.scrollTop = d.scrollHeight;
-    save();
-    $("doneBtn").disabled = false;
+  // ---------- grabar el audio entero ----------
+  // Se graba todo con MediaRecorder: no se corta con las pausas ni sin señal.
+  // Al tocar "Listo" se manda a pasar a texto; si no hay señal queda guardado y se reintenta solo.
+  var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  var rec = { st: "idle", mr: null, stream: null, take: null, t0: 0, prev: 0, timer: null, ctx: null, an: null, raf: 0 };
+  var takes = [];        // tomas grabadas todavía sin "Listo" (también guardadas en el celular)
+
+  function pickMime() {
+    var c = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    for (var i = 0; i < c.length; i++) {
+      try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {}
+    }
+    return "";
+  }
+  function recSecs() {
+    var s = 0;
+    takes.forEach(function (t) { if (t !== rec.take) s += t.dur || 0; });
+    if (rec.take) s += rec.prev + (rec.st === "recording" ? (Date.now() - rec.t0) / 1000 : 0);
+    return s;
   }
 
   function setMicUI() {
-    $("micBtn").classList.toggle("on", dict.on);
-    $("micTxt").textContent = dict.on
-      ? "Escuchando… " + mmss(Math.floor((Date.now() - dict.t0) / 1000)) + " · tocá para pausar"
-      : (state.draft.trim() ? "Tocá y seguí hablando" : "Tocá y decí lo que necesitás");
-  }
-  function showInterim() {
-    if (!dict.on) return;
-    $("interim").textContent = dict.interim
-      ? "🎤 “" + dict.interim + "”"
-      : "Te escucho. Podés hacer pausas: sigo escuchando hasta que toques “Listo”.";
+    var b = $("micBtn"), s = Math.floor(recSecs());
+    b.classList.toggle("on", rec.st === "recording");
+    $("micTxt").textContent = rec.st === "recording" ? "Grabando… " + mmss(s) + " · tocá para pausar"
+      : rec.st === "paused" ? "En pausa (" + mmss(s) + ") · tocá para seguir"
+      : s > 0 ? "Tocá y seguí hablando (" + mmss(s) + " grabado)"
+      : "Tocá y decí lo que necesitás";
+    $("level").classList.toggle("hidden", rec.st !== "recording");
+    $("doneBtn").disabled = working || !(state.draft.trim() || takes.length);
   }
 
-  function runRec() {
-    if (!dict.on) return;
-    var r = new Rec(), started = Date.now(), gotText = false, netFail = false;
-    r.lang = "es-AR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-    dict.rec = r; dict.interim = "";
-    r.onresult = function (e) {
-      if (dict.rec !== r) return;
-      var fin = "", inter = "";
-      for (var i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) fin += e.results[i][0].transcript;
-        else inter += e.results[i][0].transcript;
-      }
-      if (fin.trim()) { appendDraft(fin); dict.interim = ""; dict.netErr = 0; gotText = true; }
-      else dict.interim = inter.trim();
-      if (dict.interim) gotText = true;
-      showInterim();
-    };
-    r.onerror = function (e) {
-      if (dict.rec !== r) return;
-      var c = e.error;
-      if (c === "not-allowed" || c === "service-not-allowed" || c === "audio-capture") stopDict(micError(c));
-      else if (c === "network") {
-        netFail = true;
-        dict.netErr++;
-        if (dict.netErr >= 3 || navigator.onLine === false)
-          stopDict("Se cortó la señal. Lo que dictaste quedó guardado. Cuando tengas internet, tocá el micrófono y seguí.");
-      }
-      // "no-speech" o "aborted": no pasa nada, se reinicia solo en onend
-    };
-    r.onend = function () {
-      if (dict.rec !== r) return;
-      // si se cortó a mitad de una frase, no perder lo que ya se veía
-      if (dict.interim) { appendDraft(dict.interim); dict.interim = ""; }
-      dict.rec = null;
-      if (!netFail) dict.netErr = 0;
-      if (!dict.on) return;
-      // protección: si se corta enseguida muchas veces seguidas, el micrófono no está andando
-      if (!gotText && Date.now() - started < 400) dict.fastEnds++; else dict.fastEnds = 0;
-      if (dict.fastEnds >= 8) { stopDict("El micrófono no está respondiendo. Tocá de nuevo para probar."); return; }
-      setTimeout(runRec, dict.netErr ? 1000 : 150);
-      showInterim();
-    };
-    try { r.start(); }
-    catch (err) { dict.rec = null; setTimeout(function () { if (dict.on && !dict.rec) runRec(); }, 400); }
+  function startMeter(stream) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      rec.ctx = rec.ctx || new AC();
+      if (rec.ctx.state === "suspended") rec.ctx.resume();
+      var an = rec.ctx.createAnalyser();
+      an.fftSize = 512;
+      rec.ctx.createMediaStreamSource(stream).connect(an);
+      rec.an = an;
+      var buf = new Uint8Array(an.fftSize);
+      (function loop() {
+        if (rec.an !== an) return;
+        an.getByteTimeDomainData(buf);
+        var m = 0;
+        for (var i = 0; i < buf.length; i++) { var v = Math.abs(buf[i] - 128); if (v > m) m = v; }
+        $("levelBar").style.width = Math.min(100, 6 + m / 50 * 100) + "%";
+        rec.raf = requestAnimationFrame(loop);
+      })();
+    } catch (e) {}
+  }
+  function stopMeter() { rec.an = null; cancelAnimationFrame(rec.raf); $("levelBar").style.width = "0"; }
+
+  function micFail(err) {
+    rec.st = "idle"; setMicUI();
+    var m = err && (err.name === "NotAllowedError" || err.name === "SecurityError")
+      ? "Hay que darle permiso al micrófono: tocá el candadito de arriba → Permisos → Micrófono."
+      : "No se pudo usar el micrófono. Probá de nuevo, o escribilo abajo.";
+    $("interim").textContent = m; toast(m);
   }
 
-  function startDict() {
-    if (navigator.onLine === false) { toast("Sin internet el dictado no anda. Escribilo, o dictalo en casa."); return; }
+  function startRec() {
     $("result").classList.add("hidden");
-    dict.on = true; dict.t0 = Date.now(); dict.netErr = 0; dict.fastEnds = 0;
-    clearInterval(dict.timer);
-    dict.timer = setInterval(setMicUI, 1000);
-    setMicUI(); showInterim();
-    runRec();
+    rec.st = "starting";
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .then(function (stream) {
+        var mime = pickMime(), opts = { audioBitsPerSecond: 32000 }, mr;
+        if (mime) opts.mimeType = mime;
+        try { mr = new MediaRecorder(stream, opts); } catch (e) { mr = new MediaRecorder(stream); }
+        var take = { id: uid(), mime: mr.mimeType || mime || "audio/webm", chunks: [], dur: 0, created: Date.now() };
+        takes.push(take);
+        rec.mr = mr; rec.stream = stream; rec.take = take; rec.prev = 0; rec.t0 = Date.now(); rec.st = "recording";
+        mr.ondataavailable = function (e) {
+          if (!e.data || !e.data.size) return;
+          take.chunks.push(e.data);
+          if (rec.take === take) take.dur = rec.prev + (rec.st === "recording" ? (Date.now() - rec.t0) / 1000 : 0);
+          idb.put("takes", take).catch(noop);   // se guarda cada 4 segundos por si se cierra la app
+        };
+        mr.start(4000);
+        startMeter(stream);
+        clearInterval(rec.timer);
+        rec.timer = setInterval(setMicUI, 500);
+        $("interim").textContent = "Hablá tranquila, con las pausas que quieras. Cuando termines, tocá “Listo”.";
+        setMicUI();
+      })
+      .catch(micFail);
   }
-
-  function stopDict(msg) {
-    var wasOn = dict.on;
-    dict.on = false;
-    clearInterval(dict.timer);
-    var r = dict.rec;
-    dict.rec = null;
-    if (r) { try { r.abort(); } catch (e) {} }
-    if (dict.interim) { appendDraft(dict.interim); dict.interim = ""; }
-    setMicUI();
-    if (msg) { $("interim").textContent = msg; toast(msg); }
-    else if (wasOn) $("interim").textContent = state.draft.trim() ? "Micrófono en pausa. Cuando termines, tocá “Listo”." : "";
+  function pauseRec() {
+    if (rec.st !== "recording") return;
+    try { rec.mr.pause(); } catch (e) {}
+    try { rec.mr.requestData(); } catch (e) {}
+    rec.prev += (Date.now() - rec.t0) / 1000;
+    rec.st = "paused";
+    stopMeter(); setMicUI();
+    $("interim").textContent = "En pausa. Tocá el micrófono para seguir, o “Listo” si terminaste.";
+  }
+  function resumeRec() {
+    if (rec.st !== "paused") return;
+    try { rec.mr.resume(); } catch (e) {}
+    rec.t0 = Date.now(); rec.st = "recording";
+    startMeter(rec.stream); setMicUI();
+    $("interim").textContent = "Grabando. Cuando termines, tocá “Listo”.";
+  }
+  // Cierra la toma actual y espera a que quede guardada
+  function stopRec() {
+    return new Promise(function (res) {
+      if (!rec.mr) { res(); return; }
+      var mr = rec.mr, take = rec.take;
+      if (rec.st === "recording") rec.prev += (Date.now() - rec.t0) / 1000;
+      take.dur = rec.prev;
+      mr.onstop = function () { setTimeout(function () { idb.put("takes", take).then(res, res); }, 0); };
+      rec.mr = null; rec.take = null; rec.st = "idle";
+      clearInterval(rec.timer); stopMeter();
+      try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      try { mr.stop(); } catch (e) { res(); }
+      setMicUI();
+    });
   }
 
   $("micBtn").addEventListener("click", function () {
-    if (!micOK) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
-    if (dict.on) stopDict(); else startDict();
+    if (!canRecord) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
+    if (rec.st === "idle") startRec();
+    else if (rec.st === "recording") pauseRec();
+    else if (rec.st === "paused") resumeRec();
   });
 
-  // si sale de la app, pausar (el celular corta el micrófono igual)
+  // si sale de la app, se cierra la toma (queda guardada) para no perder nada
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden && dict.on) stopDict("Pausé el micrófono porque saliste de la app. Tocalo para seguir.");
+    if (document.hidden && (rec.st === "recording" || rec.st === "paused")) {
+      stopRec().then(function () { $("interim").textContent = "Guardé lo que grabaste. Tocá el micrófono para seguir."; });
+    }
   });
 
   $("draft").addEventListener("input", function () {
-    state.draft = $("draft").value; save();
-    $("doneBtn").disabled = !state.draft.trim();
-    if (!dict.on) setMicUI();
+    state.draft = $("draft").value; save(); setMicUI();
   });
 
   $("clearDraftBtn").addEventListener("click", function () {
-    if (!state.draft.trim()) return;
+    if (!state.draft.trim() && !takes.length && rec.st === "idle") return;
     if (!confirm("¿Borrar lo que dictaste? (La lista no se toca.)")) return;
-    if (dict.on) stopDict();
-    state.draft = ""; $("draft").value = ""; save();
-    $("doneBtn").disabled = true; $("interim").textContent = ""; setMicUI();
+    stopRec().then(function () {
+      takes = []; idb.clear("takes").catch(noop);
+      state.draft = ""; $("draft").value = ""; save();
+      $("interim").textContent = ""; setMicUI();
+    });
   });
 
+  // ---------- "Listo": pasar a texto y armar la lista ----------
+  var working = false, pending = [], retrying = false;
+
+  function setWorking(on, msg) {
+    working = on;
+    $("doneBtn").textContent = on ? "⏳ " + (msg || "Armando la lista…") : "✅ Listo, armar la lista";
+    setMicUI();
+  }
+
   $("doneBtn").addEventListener("click", function () {
-    if (dict.on) stopDict();
-    var text = state.draft.trim();
-    if (!text) return;
-    var res = parseDictado(text);
-    var box = $("result");
-    if (!res.entries.length) {
-      box.innerHTML = "<b>No entendí ningún producto 😕</b><br>Probá decir, por ejemplo: “necesito leche, dos kilos de papa”.";
-      box.classList.remove("hidden");
+    if (working) return;
+    stopRec().then(function () {
+      var text = state.draft.trim();
+      var tk = takes.filter(function (t) { return t.chunks && t.chunks.length; });
+      if (!text && !tk.length) return;
+      var job = {
+        id: uid(), created: Date.now(), text: text,
+        takes: tk.map(function (t) { return { id: t.id, mime: t.mime, dur: t.dur, blob: new Blob(t.chunks, { type: t.mime }) }; })
+      };
+      takes = []; idb.clear("takes").catch(noop);
+      state.draft = ""; $("draft").value = ""; save();
+      $("interim").textContent = "";
+      if (job.takes.length) { pending.push(job); idb.put("jobs", job).catch(noop); }
+      return processJob(job, true);
+    });
+  });
+
+  function ext(m) { return /mp4/.test(m) ? ".m4a" : /ogg/.test(m) ? ".ogg" : ".webm"; }
+
+  function sendJob(job) {
+    var fd = new FormData();
+    fd.append("text", job.text || "");
+    job.takes.forEach(function (t, i) { fd.append("audio", t.blob, "toma" + i + ext(t.mime)); });
+    var ctl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 120000);
+    return fetch("api/lista", { method: "POST", body: fd, signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        clearTimeout(to);
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) { var e = new Error(d.error || "http" + r.status); e.code = d.error || "http"; throw e; }
+          return d;
+        });
+      }, function (err) { clearTimeout(to); err.code = "net"; throw err; });
+  }
+
+  function processJob(job, interactive) {
+    setWorking(true, job.takes.length ? "Pasando el audio a texto…" : "Armando la lista…");
+    var p = navigator.onLine === false ? Promise.reject(Object.assign(new Error("offline"), { code: "net" })) : sendJob(job);
+    return p.then(function (d) {
+      applyResult(job, d, interactive);
+      return forgetJob(job).then(function () { return keepAudio(job); });
+    }).catch(function (err) {
+      if (!job.takes.length) {   // solo texto escrito: se arma con el diccionario del celular
+        applyResult(job, { text: job.text, segments: [], items: null }, interactive);
+        return;
+      }
+      job.tries = (job.tries || 0) + 1;
+      job.lastError = err.code || "error";
+      idb.put("jobs", job).catch(noop);
+      if (interactive) {
+        toast(job.lastError === "net"
+          ? "Sin señal: guardé la grabación. Se pasa sola a la lista cuando haya internet."
+          : "No se pudo pasar a texto ahora. Guardé la grabación y lo intento de nuevo después.");
+      }
+    }).then(function () { setWorking(false); renderPending(); });
+  }
+
+  function forgetJob(job) {
+    pending = pending.filter(function (j) { return j.id !== job.id; });
+    return idb.del("jobs", job.id).catch(noop);
+  }
+  // Guardar los últimos audios para poder escuchar un pedacito ("¿Qué era?")
+  function keepAudio(job) {
+    if (!job.takes.length) return Promise.resolve();
+    return idb.put("audios", { id: job.id, created: job.created, takes: job.takes }).then(function () {
+      return idb.all("audios");
+    }).then(function (all) {
+      all.sort(function (a, b) { return b.created - a.created; });
+      all.slice(8).forEach(function (a) { idb.del("audios", a.id).catch(noop); });
+    }).catch(noop);
+  }
+
+  function retryPending() {
+    if (retrying || working || !pending.length || navigator.onLine === false) return;
+    retrying = true;
+    var list = pending.slice();
+    (function next() {
+      var job = list.shift();
+      if (!job) { retrying = false; renderPending(); return; }
+      processJob(job, false).then(next, next);
+    })();
+  }
+  window.addEventListener("online", function () { setTimeout(retryPending, 1500); });
+  setInterval(function () { if (!document.hidden) retryPending(); }, 60000);
+
+  function renderPending() {
+    var box = $("pending");
+    if (!pending.length) { box.classList.add("hidden"); return; }
+    var noKey = pending.some(function (j) { return j.lastError === "no_key" || j.lastError === "bad_key"; });
+    box.innerHTML = "<b>🎙️ " + (pending.length === 1 ? "Hay 1 grabación esperando" : "Hay " + pending.length + " grabaciones esperando") +
+      "</b><br>" + (noKey
+        ? "Falta configurar el servicio de voz (lo tiene que hacer Igna)."
+        : "Se pasa sola a la lista cuando haya señal.") +
+      '<div class="row" style="margin-top:10px"><button class="btn small" id="pRetry">Reintentar ahora</button>' +
+      '<button class="btn sec small" id="pDrop">Descartar</button></div>';
+    box.classList.remove("hidden");
+    $("pRetry").addEventListener("click", function () {
+      if (navigator.onLine === false) { toast("Todavía no hay señal."); return; }
+      retryPending();
+    });
+    $("pDrop").addEventListener("click", function () {
+      if (!confirm("¿Borrar las grabaciones que están esperando? No se van a poder recuperar.")) return;
+      pending.forEach(function (j) { idb.del("jobs", j.id).catch(noop); });
+      pending = []; renderPending();
+    });
+  }
+
+  // ---------- poner el resultado en la lista ----------
+  function cleanQty(v) {
+    if (v == null) return "";
+    v = String(v).trim();
+    return /^(null|undefined|ninguno|-)$/i.test(v) ? "" : v;
+  }
+
+  function applyResult(job, d, interactive) {
+    var entries = [], unsure = [], segs = d.segments || [];
+    if (Array.isArray(d.items)) {
+      d.items.forEach(function (x) {
+        if (!x || typeof x !== "object") return;
+        var prod = cleanQty(x.producto), buy = cleanQty(x.comprar), have = cleanQty(x.quedan);
+        var seg = typeof x.seg === "number" && segs[x.seg] ? segs[x.seg] : null;
+        if (!prod || isRoom(prod)) {
+          if (buy || have) unsure.push({ buy: buy, have: have, heard: seg ? seg.text : "",
+            clip: seg ? { job: job.id, take: seg.take, start: seg.start, end: seg.end } : null });
+          return;
+        }
+        var name = correctName(prod);
+        entries.push({ key: keyOf(name), name: name, buy: buy, have: have,
+          llmSec: SECTIONS.indexOf(x.seccion) >= 0 ? x.seccion : "" });
+      });
+    } else {
+      var res = parseDictado(d.text || job.text || "");
+      entries = res.entries;
+      res.unknown.forEach(function (u) {
+        var p = parseSeg(tokens(u));
+        unsure.push({ buy: p.qty || u, have: "", heard: p.qty === u ? "" : u, clip: null });
+      });
+    }
+
+    var box = $("result"), before = JSON.stringify(state.items);
+    if (!entries.length && !unsure.length) {
+      if (interactive) {
+        box.innerHTML = "<b>No entendí ningún producto 😕</b><br>Probá de nuevo, por ejemplo: “necesito leche, dos kilos de papa”." +
+          (d.text ? '<p class="note">Escuché: “' + esc(d.text) + "”</p>" : "");
+        box.classList.remove("hidden");
+      }
       return;
     }
-    undoSnap = JSON.stringify(state.items);
-    var lines = res.entries.map(function (e) {
+    var lines = entries.map(function (e) {
       var it = upsert(e);
       var q = qtyText(it);
       return "<li><b>" + esc(it.name) + "</b>" + (q ? " — " + esc(q) : "") + ' <span class="note">(' + esc(it.sec) + ")</span></li>";
     });
-    state.draft = ""; $("draft").value = "";
+    unsure.forEach(function (u) {
+      state.items.push({ id: uid(), name: "¿Qué era?", sec: "Otros", buy: u.buy, have: u.have, done: false, disc: 0,
+        unsure: true, heard: u.heard, clip: u.clip });
+    });
     save(); render();
-    box.innerHTML = "<b>Listo, agregué " + res.entries.length + (res.entries.length === 1 ? " cosa" : " cosas") + ":</b><ul>" +
-      lines.join("") + "</ul>" +
-      (res.unknown.length ? '<p class="note">No entendí: “' + esc(res.unknown.join("”, “")) + "”</p>" : "") +
+    undoSnap = before;
+    var txt = d.text || job.text || "";
+    box.innerHTML = "<b>Listo, agregué " + entries.length + (entries.length === 1 ? " cosa" : " cosas") + ":</b><ul>" + lines.join("") + "</ul>" +
+      (unsure.length ? '<p class="warn">⚠️ ' + (unsure.length === 1 ? "Hay 1 cosa que no entendí" : "Hay " + unsure.length + " cosas que no entendí") +
+        ": está en amarillo en la lista. Tocala para escucharla y decir qué era.</p>" : "") +
       '<button class="btn sec small" id="undoBtn">↩ Deshacer</button>';
     box.classList.remove("hidden");
+    if (!interactive) { toast("Listo: la grabación que esperaba ya está en la lista"); if (state.view === "armar") window.scrollTo(0, 0); }
     $("undoBtn").addEventListener("click", function () {
-      if (!undoSnap) return;
-      state.items = JSON.parse(undoSnap); undoSnap = null;
-      state.draft = text; $("draft").value = text;
-      save(); render();
+      state.items = JSON.parse(before); undoSnap = null;
+      state.draft = txt; $("draft").value = txt;
+      save(); render(); setMicUI();
       box.classList.add("hidden");
-      toast("Listo, lo deshice. Lo dictado volvió al cuadro.");
+      toast("Listo, lo deshice. Lo que dijiste quedó escrito en el cuadro.");
     });
-    $("interim").textContent = "";
-    setMicUI();
-  });
+  }
+
+  // ---------- escuchar un pedacito del audio ----------
+  var player = null;
+  function playClip(clip) {
+    if (!clip) { toast("No tengo el audio de esto."); return; }
+    idb.get("audios", clip.job).then(function (a) {
+      var t = a && a.takes && a.takes[clip.take];
+      if (!t) { toast("Ese audio ya no está guardado."); return; }
+      if (player) { try { player.pause(); } catch (e) {} }
+      var url = URL.createObjectURL(t.blob), au = new Audio(), st = Math.max(0, (clip.start || 0) - 0.4), en = (clip.end || 0) + 0.8, seeked = false;
+      player = au;
+      function go() { if (seeked) return; seeked = true; try { au.currentTime = st; } catch (e) {} au.play().catch(noop); }
+      au.addEventListener("loadedmetadata", function () {
+        // los audios grabados en el celular a veces no traen la duración: se fuerza a calcularla
+        if (au.duration === Infinity || isNaN(au.duration)) {
+          au.addEventListener("durationchange", function f() { if (au.duration !== Infinity) { au.removeEventListener("durationchange", f); go(); } });
+          try { au.currentTime = 1e101; } catch (e) { go(); }
+        } else go();
+      });
+      au.addEventListener("timeupdate", function () {
+        if (seeked && en > st && au.currentTime >= en) { au.pause(); URL.revokeObjectURL(url); }
+      });
+      au.src = url;
+      toast("🔊 Escuchando…");
+    }).catch(function () { toast("No pude abrir el audio."); });
+  }
 
   $("armarList").addEventListener("click", function (e) {
-    var b = e.target.closest(".it");
+    var play = e.target.closest("[data-play]");
+    if (play) { playClip(byId(play.getAttribute("data-play")).clip); return; }
+    var b = e.target.closest("[data-id]");
     if (b) editItem(byId(b.getAttribute("data-id")));
   });
 
@@ -912,42 +1271,73 @@
     toast("Lista vacía");
   });
 
-  $("orderBtn").addEventListener("click", function () { if (dict.on) stopDict(); openOrder(); });
+  $("orderBtn").addEventListener("click", function () { if (rec.st === "recording") pauseRec(); openOrder(); });
+
+  // cargar lo que quedó guardado (grabación sin terminar y pendientes)
+  idb.all("takes").then(function (t) {
+    takes = (t || []).filter(function (x) { return x.chunks && x.chunks.length; });
+    setMicUI();
+  }).catch(noop);
+  idb.all("jobs").then(function (j) {
+    pending = (j || []).sort(function (a, b) { return a.created - b.created; });
+    renderPending();
+    setTimeout(retryPending, 2500);
+  }).catch(noop);
 
   // ---------- editar un producto ----------
   function editItem(it) {
     if (!it) return;
-    var sec = it.sec;
+    var sec = it.sec, secTouched = false, wasUnsure = !!it.unsure;
     openSheet(
-      "<h3>✏️ " + esc(it.name) + "</h3>" +
-      '<label class="lbl">Nombre</label><input type="text" id="eName" value="' + esc(it.name) + '">' +
+      "<h3>" + (wasUnsure ? "¿Qué era?" : "✏️ " + esc(it.name)) + "</h3>" +
+      (wasUnsure && it.heard ? '<p class="note" style="margin-top:0">Dijo: “' + esc(it.heard) + "”</p>" : "") +
+      (wasUnsure && it.clip ? '<button class="btn sec" id="ePlay">▶ Escuchar de nuevo</button>' : "") +
+      '<label class="lbl">' + (wasUnsure ? "¿Qué producto era?" : "Nombre") + '</label><input type="text" id="eName" value="' +
+      (wasUnsure ? "" : esc(it.name)) + '" placeholder="Ej: Shampoo" autocomplete="off">' +
       '<div class="row"><div><label class="lbl">Comprar</label><input type="text" id="eBuy" value="' + esc(it.buy) + '" placeholder="Ej: 7"></div>' +
       '<div><label class="lbl">Quedan</label><input type="text" id="eHave" value="' + esc(it.have) + '" placeholder="Ej: 1"></div></div>' +
       '<label class="lbl">Sección</label><div class="secs" id="eSecs">' +
-      state.order.map(function (s) { return '<button data-s="' + esc(s) + '" class="' + (s === sec ? "on" : "") + '">' + esc(s) + "</button>"; }).join("") +
+      state.order.map(function (s) { return '<button data-s="' + esc(s) + '" class="' + (s === sec && !wasUnsure ? "on" : "") + '">' + esc(s) + "</button>"; }).join("") +
       "</div>" +
       '<button class="btn" id="eSave" style="margin-top:16px">Guardar</button>' +
       '<div class="row" style="margin-top:10px"><button class="btn sec small" id="eCancel">Cancelar</button>' +
       '<button class="btn red small" id="eDel">Borrar</button></div>',
       function (sh) {
+        if (wasUnsure) setTimeout(function () { var n = sh.querySelector("#eName"); if (n) n.focus(); }, 150);
+        var pl = sh.querySelector("#ePlay");
+        if (pl) pl.addEventListener("click", function () { playClip(it.clip); });
         sh.querySelector("#eSecs").addEventListener("click", function (e) {
           var b = e.target.closest("button"); if (!b) return;
-          sec = b.getAttribute("data-s");
+          sec = b.getAttribute("data-s"); secTouched = true;
           sh.querySelectorAll("#eSecs button").forEach(function (x) { x.classList.toggle("on", x === b); });
         });
         sh.querySelector("#eSave").addEventListener("click", function () {
-          var name = sh.querySelector("#eName").value.trim() || it.name;
-          it.name = cap(name);
+          var name = sh.querySelector("#eName").value.trim();
+          if (wasUnsure && !name) { toast("Escribí qué producto era, o tocá Borrar."); return; }
+          if (name) it.name = wasUnsure ? correctName(name) : cap(name);
           it.buy = sh.querySelector("#eBuy").value.trim();
           it.have = sh.querySelector("#eHave").value.trim();
-          if (sec !== it.sec) state.learn[keyOf(it.name)] = sec; // la próxima vez va directo ahí
+          if (wasUnsure) {
+            it.unsure = false; delete it.heard;
+            if (!secTouched) sec = categorize(it.name);
+            // si ya estaba en la lista, se junta con ese
+            var other = findByKey(keyOf(it.name));
+            if (other && other !== it) {
+              if (it.buy) other.buy = it.buy;
+              if (it.have) other.have = it.have;
+              state.items = state.items.filter(function (x) { return x !== it; });
+              save(); closeSheet(); render(); return;
+            }
+          }
+          // si ella la cambia de sección, se recuerda para siempre
+          if (secTouched && sec !== categorize(it.name)) state.learn[keyOf(it.name)] = sec;
           it.sec = sec;
           save(); closeSheet(); render();
         });
         sh.querySelector("#eCancel").addEventListener("click", closeSheet);
         sh.querySelector("#eDel").addEventListener("click", function () {
           state.items = state.items.filter(function (x) { return x !== it; });
-          save(); closeSheet(); render(); toast("Borrado: " + it.name);
+          save(); closeSheet(); render(); toast("Borrado");
         });
       });
   }
@@ -1044,7 +1434,7 @@
       g.items.forEach(function (it) {
         var q = qtyText(it);
         var open = openDisc === it.id;
-        html += '<div class="spwrap' + (open ? " open" : "") + '"><div class="sp' + (it.done ? " done" : "") + '" data-id="' + it.id + '">' +
+        html += '<div class="spwrap' + (open ? " open" : "") + '"><div class="sp' + (it.done ? " done" : "") + (it.unsure ? " unsure" : "") + '" data-id="' + it.id + '">' +
           '<button class="tap" data-act="tick"><span class="chk">' + (it.done ? "✓" : "") + '</span><span><span class="nm">' + esc(it.name) + "</span>" +
           (it.inStore ? '<span class="tag">nuevo</span>' : "") +
           (q ? '<br><span class="qt">' + esc(q) + "</span>" : "") + "</span></button>" +
@@ -1304,7 +1694,7 @@
   document.querySelectorAll("nav button").forEach(function (b) {
     b.addEventListener("click", function () {
       if (activeRec) activeRec.abort();
-      if (dict.on) stopDict();
+      if (rec.st === "recording") pauseRec();
       state.view = b.getAttribute("data-view");
       openDisc = null; addingSec = null;
       save(); render(); window.scrollTo(0, 0);
@@ -1320,7 +1710,7 @@
     sp.addEventListener("animationend", function (e) { if (e.target === sp) quitar(); });
     setTimeout(quitar, 2200);
   })();
-  if (!micOK) $("noMic").classList.remove("hidden");
+  if (!canRecord) $("noMic").classList.remove("hidden");
   $("draft").value = state.draft;
   $("doneBtn").disabled = !state.draft.trim();
   setMicUI();
@@ -1329,7 +1719,7 @@
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
-  window.__app = { parseDictado: parseDictado, categorize: categorize, parseOrder: parseOrder, parseMoney: parseMoney }; // para pruebas
+  window.__app = { player: function () { return player; }, correctName: correctName, parseDictado: parseDictado, categorize: categorize, parseOrder: parseOrder, parseMoney: parseMoney }; // para pruebas
   render();
 })();
 </script>

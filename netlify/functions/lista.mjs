@@ -1,0 +1,138 @@
+// Netlify Function: recibe el audio (y/o texto) que dictó la usuaria, lo pasa a texto con
+// Groq Whisper y después arma la lista con un modelo de texto de Groq.
+// La clave NO está en el código: se lee de la variable de entorno GROQ_API_KEY (configurada en Netlify).
+
+const GROQ = "https://api.groq.com/openai/v1";
+const STT_MODEL = process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo";
+const LLM_MODEL = process.env.GROQ_LLM_MODEL || "llama-3.3-70b-versatile";
+const MAX_BYTES = 20 * 1024 * 1024;
+
+const SECCIONES = ["Limpieza", "Perfumería", "Almacén", "Bebidas", "Lácteos", "Fiambrería",
+  "Carnicería", "Verdulería", "Panadería", "Congelados", "Mascotas", "Otros"];
+
+// Pista de vocabulario para Whisper (mejora palabras como detergente, suavizante, shampoo)
+const VOCAB = "Lista del súper en Argentina. Nescafé, yerba, azúcar, aceite, leche, rollos de cocina, " +
+  "detergente, esponjas, papel higiénico, shampoo, acondicionador, pasta de dientes, jabón, lavandina, " +
+  "jabón para la ropa, suavizante, carne picada, milanesas, pollo, manzanas, bananas, dulce de leche, galletitas.";
+
+const SYSTEM = `Sos un asistente que arma la lista del súper de una señora argentina a partir de lo que dictó en voz alta.
+Devolvé SOLO un JSON con esta forma:
+{"items":[{"producto":"...","quedan":"...","comprar":"...","seccion":"...","seg":0}]}
+
+Reglas:
+- Un item por producto. Si nombra el mismo producto varias veces, unificalo (ej: "café, me queda un Nescafé, tengo que comprar 6" -> producto "Nescafé", quedan "1", comprar "6").
+- Ignorá muletillas y frases que no son productos: "bueno", "a ver", "eh", "mmm", "arranco por la cocina", "ahora el baño", "lavadero", "qué más", "creo que eso es todo". Los nombres de lugares de la casa (cocina, baño, lavadero) NO son productos, salvo que sean parte del nombre (ej: "rollos de cocina").
+- Corregí errores de reconocimiento de voz por el producto de supermercado más parecido (ej: "vergente" -> "Detergente", "avisante" -> "Suavizante", "champú" -> "Shampoo").
+- producto: nombre corto con mayúscula inicial, como se dice en Argentina, sin la cantidad. Si aclara algo útil, agregalo entre paréntesis (ej: "Jabón para la ropa (grande)", "Pollo (entero)").
+- comprar: cuánto hay que comprar, con la unidad si la dijo ("6", "2 kilos", "1 kilo y medio", "1 paquete", "6 litros"). null si no lo dijo.
+- quedan: cuánto le queda en casa ("1", "medio paquete", "2"). Si dijo que no hay, "0". null si no lo dijo.
+- Si dijo una cantidad pero no se entiende de qué producto, devolvé producto null con esa cantidad. No inventes productos.
+- seccion: exactamente una de: ${SECCIONES.join(", ")}. Rollos de cocina, papel de cocina, servilletas, film y papel aluminio van en Almacén. Papel higiénico, shampoo, jabón de tocador y pasta de dientes van en Perfumería. Detergente, lavandina, jabón para la ropa, suavizante y esponjas van en Limpieza.
+- seg: el número de la línea [n] donde lo dijo (o -1 si viene de la línea [T]).`;
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+function extFor(type) {
+  if (/mp4|m4a|aac/.test(type)) return ".m4a";
+  if (/ogg/.test(type)) return ".ogg";
+  if (/wav/.test(type)) return ".wav";
+  return ".webm";
+}
+
+async function transcribe(file, key) {
+  const fd = new FormData();
+  const type = (file.type || "audio/webm").split(";")[0];
+  fd.append("file", new Blob([await file.arrayBuffer()], { type }), "audio" + extFor(type));
+  fd.append("model", STT_MODEL);
+  fd.append("language", "es");
+  fd.append("response_format", "verbose_json");
+  fd.append("temperature", "0");
+  fd.append("prompt", VOCAB);
+  const r = await fetch(GROQ + "/audio/transcriptions", {
+    method: "POST", headers: { Authorization: "Bearer " + key }, body: fd,
+  });
+  if (!r.ok) {
+    const detail = (await r.text()).slice(0, 300);
+    throw Object.assign(new Error("stt"), { code: r.status === 401 ? "bad_key" : "stt", status: r.status, detail });
+  }
+  return r.json();
+}
+
+async function armarLista(text, segments, key) {
+  const lines = [];
+  if (text) lines.push("[T] " + text);
+  segments.forEach((s, i) => lines.push(`[${i}] ${s.text}`));
+  const r = await fetch(GROQ + "/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: LLM_MODEL,
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: "Lo que dictó:\n" + lines.join("\n") },
+      ],
+    }),
+  });
+  if (!r.ok) return null;
+  const d = await r.json();
+  try {
+    const out = JSON.parse(d.choices[0].message.content);
+    return Array.isArray(out.items) ? out.items : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export default async (req) => {
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+
+  // Solo se acepta desde la propia app (mismo sitio)
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("host");
+  if (origin) {
+    try { if (new URL(origin).host !== host) return json({ error: "origin" }, 403); }
+    catch (e) { return json({ error: "origin" }, 403); }
+  }
+
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return json({ error: "no_key" }, 500);
+
+  const len = Number(req.headers.get("content-length") || 0);
+  if (len > MAX_BYTES) return json({ error: "too_big" }, 413);
+
+  let form;
+  try { form = await req.formData(); } catch (e) { return json({ error: "bad_request" }, 400); }
+  const text = String(form.get("text") || "").slice(0, 5000).trim();
+  const files = form.getAll("audio").filter((f) => f && typeof f !== "string" && f.size > 0);
+
+  const segments = [];
+  try {
+    for (let t = 0; t < files.length; t++) {
+      const d = await transcribe(files[t], key);
+      const segs = Array.isArray(d.segments) && d.segments.length
+        ? d.segments : [{ start: 0, end: d.duration || 0, text: d.text || "" }];
+      segs.forEach((s) => {
+        const tx = String(s.text || "").trim();
+        if (tx) segments.push({ take: t, start: s.start || 0, end: s.end || 0, text: tx });
+      });
+    }
+  } catch (e) {
+    return json({ error: e.code || "stt", status: e.status, detail: e.detail }, 502);
+  }
+
+  const fullText = [text, ...segments.map((s) => s.text)].filter(Boolean).join(" ");
+  if (!fullText) return json({ text: "", segments, items: [] });
+
+  let items = null;
+  try { items = await armarLista(text, segments, key); } catch (e) { items = null; }
+  return json({ text: fullText, segments, items });
+};
+
+export const config = { path: "/api/lista" };

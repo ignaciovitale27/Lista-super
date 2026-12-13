@@ -3,6 +3,11 @@
   publish = "."
   command = ""
 
+# La función que pasa el audio a texto (usa la clave GROQ_API_KEY configurada en Netlify)
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # Seguridad y privacidad
 [[headers]]
   for = "/*"
@@ -12,7 +17,7 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
     Permissions-Policy = "microphone=(self), camera=(), geolocation=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 # Que las actualizaciones de la app lleguen siempre
 [[headers]]
