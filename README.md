@@ -6,25 +6,32 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 ## Cómo se usa
 
 ### 📝 Armar lista (en casa)
-- Tocar el micrófono y decir lo que hace falta, como sale, con las pausas que quiera:
-  *"café, me queda un Nescafé, tengo que comprar 6"*, *"dos kilos de papa"*, *"detergente, faltan 2"*.
-- Se graba el audio entero (no se corta con las pausas, ni sin wifi). Tocar el micrófono otra vez lo pausa.
+- **🗂 Mis secciones**: ella escribe sus secciones, una por renglón, en el orden en que recorre el súper
+  (ej. *Limpieza, Comida, Frío*). Quedan fijas hasta que las cambie. Son por **dónde está cada cosa en su súper**,
+  no por tipo: si tiene "Frío", ahí van jamón, queso, yogur, manteca, etc. "Otros" está siempre al final.
+- **Grabar por sección**: cada sección tiene su botón 🎤. Todo lo que dice en esa grabación va a esa sección
+  (el modelo no adivina). Tocando otra sección se cambia sin cortar; tocando la misma se pausa.
+  También está **🎤 Varias cosas juntas** (ahí sí la app adivina la sección).
+- Se habla como sale, con las pausas que quiera: *"café, me queda un Nescafé, tengo que comprar 6"*, *"dos kilos de papa"*.
 - Al terminar: **"✅ Listo, armar la lista"**. El audio se pasa a texto (Groq Whisper) y un modelo de texto
-  arma la lista: ignora muletillas ("a ver, arranco por la cocina"), corrige palabras mal entendidas
-  ("vergente" → Detergente) y pone cada producto en su sección con cuánto comprar y cuánto queda. Hay **Deshacer**.
-- Si no hay señal o falla, la grabación queda guardada en el celular y se pasa sola cuando vuelve internet.
+  arma la lista, corrige palabras mal entendidas ("vergente" → Detergente) y pone cuánto comprar y cuánto queda.
+  Hay **Deshacer**.
+- **Solo entran productos claros**: muletillas y frases ("cómo voy", "a ver", "qué más", "listo") se descartan,
+  no van a "Otros". El modelo tiene ejemplos de qué descartar y además la app filtra después.
 - Si dijo una cantidad pero no se entendió el producto, aparece en **amarillo "¿Qué era?"** con
   **▶ Escuchar** para oír ese pedacito y escribir qué era.
+- **📋 Lo que compro siempre**: una sola vez, ella lee su lista de siempre sección por sección (🎤 Leer en cada una)
+  y queda guardada. Al armar la lista, el modelo recibe esa lista y usa esos nombres; el diccionario del celular
+  también la usa para corregir nombres y elegir la sección. Se puede sacar algo (✕) o escribir uno.
+- Si no hay señal o falla, la grabación queda guardada en el celular y se pasa sola cuando vuelve internet.
 - También se puede escribir en el cuadro. Sin señal, lo escrito se arma con un diccionario local de productos.
 - Tocando un producto se corrige (nombre, cantidades, sección). Si se cambia la sección, la app la recuerda.
-- **"Ordenar las secciones como en mi súper"**: se ordena una vez (con flechas o dictando
-  *"limpieza, perfumería, almacén…"*) y queda fijo.
 
 ### 🛒 En el súper (funciona sin señal)
 - Tocar un producto lo tacha.
 - **%** al lado de cada producto: descuento de 5, 10, 15 o 20 %.
 - **+** en cada sección: agregar algo escribiendo (ej. una carne en oferta).
-- **🥩 ¡Me tocó el turno!** lleva directo a la carnicería.
+- **🥩 ¡Me tocó el turno!** lleva directo a la carnicería (aparece si tiene una sección de carne, ej. "Carnicería" o "Carnes").
 - **🧾 Terminé la compra**: se carga el total gastado. Lo no tachado queda para la próxima.
 
 ### 📅 Historial
@@ -76,10 +83,11 @@ hasta que se cargue.
   y arma **una sola lista** con todo junto.
 - Si un pedazo falla o no hay señal, queda guardado y se reintenta solo; los pedazos que ya se pasaron a texto no se repiten.
 - Tope de seguridad: a los **55 minutos seguidos** avisa "Te quedan 5 minutos" y a los **60** se pausa sola,
-  sin perder nada. Tocando el micrófono sigue sumando a la misma lista (no hay tope total).
+  sin perder nada. Tocando una sección sigue sumando a la misma lista (no hay tope total). Cambiar de sección
+  no corta el micrófono: empieza otro pedazo, marcado con esa sección.
 - La función rechaza pedidos de más de 5,5 MB (Netlify acepta hasta ~6 MB).
 
-La función tiene dos modos: `stt` (pasa un pedazo de audio a texto) y `lista` (arma la lista con todo el texto).
+La función tiene dos modos: `stt` (pasa un pedazo de audio a texto) y `lista` (arma la lista con todo el texto, sus secciones y su lista de siempre).
 
 Opcional: si Groq cambia los nombres de los modelos, se pueden cambiar sin tocar el código con las variables
 `GROQ_STT_MODEL` (por defecto `whisper-large-v3-turbo`) y `GROQ_LLM_MODEL` (por defecto `llama-3.3-70b-versatile`).

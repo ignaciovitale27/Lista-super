@@ -22,20 +22,38 @@ const VOCAB = "Lista del súper en Argentina. Nescafé, yerba, azúcar, aceite, 
   "detergente, esponjas, papel higiénico, shampoo, acondicionador, pasta de dientes, jabón, lavandina, " +
   "jabón para la ropa, suavizante, carne picada, milanesas, pollo, manzanas, bananas, dulce de leche, galletitas.";
 
-const SYSTEM = `Sos un asistente que arma la lista del súper de una señora argentina a partir de lo que dictó en voz alta.
+// Lo que hay que descartar: ejemplos reales de cosas que se colaron como "productos"
+const DESCARTAR = ["cómo voy", "a ver", "qué más", "qué me falta", "bueno", "listo", "eso es todo", "nada más",
+  "dónde estaba", "me parece que", "ya está", "esperá", "no sé", "otra cosa", "después vemos", "qué se yo",
+  "arranco por la cocina", "ahora el baño", "lavadero", "está carísimo", "me olvidé"];
+
+function systemPrompt(secciones, base, kind) {
+  const lista = secciones.map((s) => "- " + s.n + (s.inc ? " (acá van: " + s.inc + ")" : "")).join("\n");
+  const porSeccion = {};
+  base.forEach((b) => { (porSeccion[b.s || "Otros"] ||= []).push(b.n); });
+  const siempre = base.length
+    ? "\nProductos que ella compra siempre (si se refiere a uno de estos, usá EXACTAMENTE este nombre):\n" +
+      Object.entries(porSeccion).map(([sec, xs]) => sec + ": " + xs.join(", ")).join("\n")
+    : "";
+  return `Sos un asistente que arma la lista del súper de una señora argentina a partir de lo que dictó en voz alta.
 Devolvé SOLO un JSON con esta forma:
 {"items":[{"producto":"...","quedan":"...","comprar":"...","seccion":"...","seg":0}]}
 
-Reglas:
+${kind === "base" ? "Esta vez está LEYENDO su lista de siempre (lo que compra habitualmente). Devolvé un item por producto que nombre; comprar y quedan van null.\n" : ""}Reglas:
+- SOLO entra un item si es claramente un producto que se vende en un supermercado. Ante la duda, NO lo pongas.
+- Descartá muletillas, comentarios y frases que no son productos. NO los devuelvas, ni siquiera en "Otros". Ejemplos de cosas para descartar: ${DESCARTAR.map((x) => '"' + x + '"').join(", ")}. Tampoco nombres de personas, marcas de tiempo ni lugares de la casa (cocina, baño, lavadero), salvo que sean parte del nombre del producto (ej: "rollos de cocina").
+- Si dijo una cantidad pero no se entiende de qué producto (ej: "dos de esos", "comprar tres"), devolvé producto null con esa cantidad. No inventes productos.
 - Un item por producto. Si nombra el mismo producto varias veces, unificalo (ej: "café, me queda un Nescafé, tengo que comprar 6" -> producto "Nescafé", quedan "1", comprar "6").
-- Ignorá muletillas y frases que no son productos: "bueno", "a ver", "eh", "mmm", "arranco por la cocina", "ahora el baño", "lavadero", "qué más", "creo que eso es todo". Los nombres de lugares de la casa (cocina, baño, lavadero) NO son productos, salvo que sean parte del nombre (ej: "rollos de cocina").
-- Corregí errores de reconocimiento de voz por el producto de supermercado más parecido (ej: "vergente" -> "Detergente", "avisante" -> "Suavizante", "champú" -> "Shampoo").
+- Corregí errores de reconocimiento de voz por el producto de supermercado más parecido (ej: "vergente" -> "Detergente", "avisante" -> "Suavizante", "champú" -> "Shampoo"). Preferí los nombres de la lista de siempre.
 - producto: nombre corto con mayúscula inicial, como se dice en Argentina, sin la cantidad. Si aclara algo útil, agregalo entre paréntesis (ej: "Jabón para la ropa (grande)", "Pollo (entero)").
-- comprar: cuánto hay que comprar, con la unidad si la dijo ("6", "2 kilos", "1 kilo y medio", "1 paquete", "6 litros"). null si no lo dijo.
+- comprar: cuánto hay que comprar, con la unidad si la dijo ("6", "2 kilos", "1 kilo y medio", "1 paquete"). null si no lo dijo.
 - quedan: cuánto le queda en casa ("1", "medio paquete", "2"). Si dijo que no hay, "0". null si no lo dijo.
-- Si dijo una cantidad pero no se entiende de qué producto, devolvé producto null con esa cantidad. No inventes productos.
-- seccion: exactamente una de: ${SECCIONES.join(", ")}. Rollos de cocina, papel de cocina, servilletas, film y papel aluminio van en Almacén. Papel higiénico, shampoo, jabón de tocador y pasta de dientes van en Perfumería. Detergente, lavandina, jabón para la ropa, suavizante y esponjas van en Limpieza.
-- seg: el número de la línea [n] donde lo dijo (o -1 si viene de la línea [T]).`;
+- seccion: exactamente una de sus secciones, que están ordenadas según dónde está cada cosa en SU súper (no por tipo de producto):
+${lista}
+- Otros
+  Si la línea dice {Sección: X}, todo lo de esa línea va en X.
+- seg: el número de la línea [n] donde lo dijo (o -1 si viene de la línea [T]).${siempre}`;
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -70,10 +88,11 @@ async function transcribe(file, key) {
   return r.json();
 }
 
-async function armarLista(text, segments, key) {
+async function armarLista(text, segments, key, ctx = {}) {
+  const secciones = ctx.secciones && ctx.secciones.length ? ctx.secciones : SECCIONES.filter((x) => x !== "Otros").map((n) => ({ n }));
   const lines = [];
   if (text) lines.push("[T] " + text);
-  segments.forEach((s, i) => lines.push(`[${i}] ${s.text}`));
+  segments.forEach((s, i) => lines.push(`[${i}] ${s.sec ? "{Sección: " + s.sec + "} " : ""}${s.text}`));
   const r = await fetch(GROQ + "/chat/completions", {
     method: "POST",
     headers: { Authorization: "Bearer " + key, "content-type": "application/json" },
@@ -82,7 +101,7 @@ async function armarLista(text, segments, key) {
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: SYSTEM },
+        { role: "system", content: systemPrompt(secciones, ctx.base || [], ctx.kind) },
         { role: "user", content: "Lo que dictó:\n" + lines.join("\n") },
       ],
     }),
@@ -95,6 +114,11 @@ async function armarLista(text, segments, key) {
   } catch (e) {
     return null;
   }
+}
+
+// texto corto de una sola línea (lo que manda la app va dentro del prompt)
+function clean(v, max) {
+  return String(v == null ? "" : v).replace(/[\r\n{}\[\]]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function sameCode(a, b) {
@@ -139,11 +163,18 @@ export default async (req) => {
     let segs = [];
     try { segs = JSON.parse(String(form.get("segments") || "[]")); } catch (e) { return json({ error: "bad_request" }, 400); }
     if (!Array.isArray(segs) || segs.length > MAX_SEGMENTS) return json({ error: "too_big" }, 413);
-    segs = segs.map((x) => ({ text: String((x && x.text) || "").slice(0, 600).trim() }));
+    segs = segs.map((x) => ({ text: String((x && x.text) || "").slice(0, 600).trim(), sec: clean((x && x.sec) || "", 40) }));
+    const ctx = { kind: form.get("kind") === "base" ? "base" : "list", secciones: [], base: [] };
+    try {
+      const sc = JSON.parse(String(form.get("sections") || "[]"));
+      if (Array.isArray(sc)) ctx.secciones = sc.slice(0, 20).map((x) => ({ n: clean(x && x.n, 40), inc: clean(x && x.inc, 200) })).filter((x) => x.n);
+      const bs = JSON.parse(String(form.get("base") || "[]"));
+      if (Array.isArray(bs)) ctx.base = bs.slice(0, 400).map((x) => ({ n: clean(x && x.n, 60), s: clean(x && x.s, 40) })).filter((x) => x.n);
+    } catch (e) { return json({ error: "bad_request" }, 400); }
     const all = [text, ...segs.map((x) => x.text)].filter(Boolean).join(" ");
     if (!all) return json({ text: "", items: [] });
     let its = null;
-    try { its = await armarLista(text, segs, key); } catch (e) { its = null; }
+    try { its = await armarLista(text, segs, key, ctx); } catch (e) { its = null; }
     return json({ text: all, items: its });
   }
 

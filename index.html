@@ -140,6 +140,36 @@
     0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .6); }
     100% { box-shadow: 0 0 0 16px rgba(255, 255, 255, 0); }
   }
+  /* un micrófono por sección */
+  .secmics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .secmic {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 84px; padding: 10px 8px; border-radius: 18px; cursor: pointer;
+    border: 2px solid var(--green-line); background: var(--green-soft); color: var(--green-dark);
+    font: inherit; font-size: 20px; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere;
+  }
+  .secmic .ic { font-size: 26px; }
+  .secmic .tm { font-size: 15px; font-weight: 700; color: var(--green); min-height: 1em; }
+  .secmic.wide { grid-column: 1 / -1; min-height: 64px; flex-direction: row; gap: 10px; font-size: 18px;
+    background: var(--card); }
+  .secmic.on { background: linear-gradient(180deg, #d32f2f, #c62828); border-color: #c62828; color: #fff; }
+  .secmic.on .tm { color: #fff; }
+  .secmic.on .ic { animation: blink 1.2s ease-in-out infinite; }
+  .secmic.paused { background: #fff6d6; border-color: #f0cf62; color: #6b5300; }
+  .secmic.small { min-height: 52px; flex-direction: row; gap: 8px; font-size: 17px; padding: 8px 12px; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .recStatus { font-size: 19px; font-weight: 800; color: var(--green-dark); margin: 12px 4px 0; min-height: 1.3em; }
+  .recStatus.on { color: var(--red); }
+  .bsec { border-top: 2px solid var(--green-soft); padding: 12px 0; }
+  .bsec .bh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .bsec .bh b { font-size: 21px; color: var(--green-dark); }
+  .bitems { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .bitems button {
+    border: 2px solid var(--green-line); background: #fff; border-radius: 999px; padding: 6px 12px;
+    font: inherit; font-size: 17px; font-weight: 700; color: var(--text); cursor: pointer;
+  }
+  .bitems button span { color: var(--red); margin-left: 6px; }
+  textarea.secta { min-height: 220px; font-size: 21px; line-height: 1.5; }
   .interim { color: var(--muted); font-size: 18px; font-weight: 600; min-height: 1.4em; margin: 12px 4px; }
   .lbl { display: block; font-size: 17px; font-weight: 700; color: var(--muted); margin: 12px 4px 6px; }
   .result {
@@ -377,8 +407,10 @@
   <section id="view-armar">
     <div class="pending hidden" id="pending"></div>
     <div class="card">
-      <button class="mic" id="micBtn"><span class="ic">🎤</span><span id="micTxt">Tocá y decí lo que necesitás</span></button>
-      <div class="level hidden" id="level"><div id="levelBar"></div></div>
+      <span class="lbl" style="margin-top:0">🎤 Tocá una sección y decí lo que falta de ahí</span>
+      <div class="secmics" id="secMics"></div>
+      <div class="recStatus" id="recStatus"></div>
+      <div class="level hidden" id="level"><div class="levelBar"></div></div>
       <div class="interim" id="interim"></div>
       <p class="note hidden" id="noMic">En este celular no anda el micrófono de la app. Escribí abajo o usá el 🎤 del teclado.</p>
       <label class="lbl" for="draft">También podés escribir acá:</label>
@@ -390,7 +422,8 @@
 
     <div id="armarList"></div>
 
-    <button class="btn sec" id="orderBtn">↕️ Ordenar las secciones como en mi súper</button>
+    <button class="btn sec" id="orderBtn">🗂 Mis secciones</button>
+    <button class="btn sec" id="baseBtn">📋 Lo que compro siempre</button>
     <button class="btn sec small" id="wipeBtn">🗑 Vaciar toda la lista</button>
   </section>
 
@@ -432,9 +465,10 @@
   //  DATOS
   // =====================================================================
   var KEY = "lista-super-v2";
+  // Categorías del diccionario interno. Ella usa SUS secciones (state.sections); estas se traducen a las de ella.
   var SECTIONS = ["Limpieza", "Perfumería", "Almacén", "Bebidas", "Lácteos", "Fiambrería",
-                  "Carnicería", "Verdulería", "Panadería", "Congelados", "Mascotas", "Otros"];
-  var MEAT = "Carnicería";
+                  "Carnicería", "Verdulería", "Panadería", "Congelados", "Mascotas"];
+  var OTROS = "Otros";
 
   // item: {id, name, sec, buy, have, done, disc, inStore}
   // compra: {id, date, total, items: [{name, buy, have, disc, inStore, bought}]}
@@ -451,10 +485,14 @@
     s.learn = s.learn || {};
     s.draft = s.draft || "";
     s.view = s.view || "armar";
-    // orden: el guardado + cualquier sección nueva al final
-    var ord = Array.isArray(s.order) ? s.order.filter(function (x) { return SECTIONS.indexOf(x) >= 0; }) : [];
-    SECTIONS.forEach(function (x) { if (ord.indexOf(x) < 0) ord.push(x); });
-    s.order = ord;
+    // sus secciones, en el orden de su recorrido ("Otros" siempre existe al final, sin escribirlo)
+    if (!Array.isArray(s.sections) || !s.sections.length) {
+      var ord = Array.isArray(s.order) ? s.order.filter(function (x) { return SECTIONS.indexOf(x) >= 0; }) : [];
+      SECTIONS.forEach(function (x) { if (ord.indexOf(x) < 0) ord.push(x); });
+      s.sections = ord;
+    }
+    delete s.order;
+    s.base = Array.isArray(s.base) ? s.base : [];   // "lo que compro siempre": [{name, sec}]
     try { localStorage.removeItem("lista-super-v1"); } catch (e) {}
     return s;
   }
@@ -481,9 +519,11 @@
     if (it.have) p.push("quedan " + it.have);
     return cap(p.join(" · "));
   }
+  function allSecs() { return state.sections.concat([OTROS]); }
+  function hasSec(sec) { return !!sec && state.sections.indexOf(sec) >= 0; }
   function grouped(items) {
-    return state.order.map(function (sec) {
-      return { sec: sec, items: items.filter(function (it) { return it.sec === sec; }) };
+    return allSecs().map(function (sec) {
+      return { sec: sec, items: items.filter(function (it) { return sec === OTROS ? !hasSec(it.sec) : it.sec === sec; }) };
     });
   }
 
@@ -535,16 +575,57 @@
       KEYWORDS.push({ st: stemsOf(w.replace(/_/g, " ")), sec: sec });
     });
   });
-  function categorize(name) {
-    var k = keyOf(name);
-    if (state.learn[k]) return state.learn[k];
+  // sección según el diccionario interno (Almacén, Lácteos, …)
+  function dictCat(name) {
     var st = stemsOf(name), best = null;
     KEYWORDS.forEach(function (kw) {
       if (!kw.st.length) return;
       var ok = kw.st.every(function (s) { return st.indexOf(s) >= 0; });
       if (ok && (!best || kw.st.length > best.st.length)) best = kw;
     });
-    return best ? best.sec : "Otros";
+    return best ? best.sec : OTROS;
+  }
+  // De la categoría del diccionario a una sección de ella (es por dónde está en SU súper, no por tipo).
+  // Se prueba en orden: ej. el jamón va a "Fiambrería" si la tiene; si no a "Frío", "Heladera", …
+  var SEC_MAP = {
+    "Almacén": "almacen comida alimento seco despensa mercaderia gondola",
+    "Lácteos": "lacteo frio heladera refrigerado fresco leche",
+    "Fiambrería": "fiambreria fiambre frio heladera refrigerado fresco",
+    "Congelados": "congelado freezer frio helado",
+    "Carnicería": "carniceria carne pollo pescaderia frio comida",
+    "Verdulería": "verduleria verdura fruta fruteria comida",
+    "Panadería": "panaderia pan comida",
+    "Bebidas": "bebida gaseosa liquido agua vino comida",
+    "Limpieza": "limpieza lavadero",
+    "Perfumería": "perfumeria higiene tocador farmacia limpieza",
+    "Mascotas": "mascota perro gato"
+  };
+  function mapSec(cat, secs) {
+    secs = secs || state.sections;
+    if (!cat || cat === OTROS) return "";
+    for (var i = 0; i < secs.length; i++) if (keyOf(secs[i]) === keyOf(cat)) return secs[i];
+    var al = (SEC_MAP[cat] || "").split(" ");
+    for (var a = 0; a < al.length; a++) {
+      var s0 = stem(al[a]);
+      for (var j = 0; j < secs.length; j++) if (stemsOf(secs[j]).indexOf(s0) >= 0) return secs[j];
+    }
+    return "";
+  }
+  function baseFind(name) {
+    var k = keyOf(name);
+    for (var i = 0; i < state.base.length; i++) if (keyOf(state.base[i].name) === k) return state.base[i];
+    return null;
+  }
+  // A qué sección de ella va: lo que ella eligió antes > su lista de siempre > diccionario > lo que sugiere el modelo
+  function categorize(name, hint) {
+    var k = keyOf(name);
+    if (hasSec(state.learn[k])) return state.learn[k];
+    var b = baseFind(name);
+    if (b && hasSec(b.sec)) return b.sec;
+    var m = mapSec(dictCat(name));
+    if (m) return m;
+    if (hasSec(hint)) return hint;
+    return OTROS;
   }
 
   // ---------- diccionario de productos comunes (para corregir palabras mal entendidas) ----------
@@ -588,14 +669,49 @@
     name = cap(String(name || "").trim());
     var al = ALIAS[String(name).split(/\s+/).map(norm).join(" ")];
     if (al) return al;
-    var k = keyOf(name);
-    for (var i = 0; i < CANON.length; i++) if (CANON[i].k === k) return name;
-    if (state.learn[k] || categorize(name) !== "Otros") return name;
+    var k = keyOf(name), i;
+    var b = baseFind(name);
+    if (b) return b.name;                                   // como lo llama ella en su lista de siempre
     var p = phon(name.replace(/\s+/g, "")), best = null, bd = 1e9;
+    // primero se busca entre lo que ella compra siempre
+    if (p.length >= 4) {
+      state.base.forEach(function (c) { var d = lev(p, phon(c.name.replace(/\s+/g, ""))); if (d < bd) { bd = d; best = c; } });
+      if (best && 1 - bd / Math.max(p.length, phon(best.name.replace(/\s+/g, "")).length) >= 0.75) return best.name;
+    }
+    for (i = 0; i < CANON.length; i++) if (CANON[i].k === k) return name;
+    if (state.learn[k] || dictCat(name) !== OTROS) return name;
     if (p.length < 5) return name;
+    best = null; bd = 1e9;
     CANON.forEach(function (c) { var d = lev(p, c.p); if (d < bd) { bd = d; best = c; } });
     var len = Math.max(p.length, best.p.length);
     return best && 1 - bd / len >= 0.69 ? best.name : name;
+  }
+  // ¿Es una palabra/frase que no es un producto? ("cómo voy", "a ver", "qué más", "listo")
+  var JUNKW = {};
+  ("a ver como voy vamos va vas estoy esta estaba estamos era fue ser sera que quien cual donde cuando cuanto cuantos " +
+   "mas menos otra otro otras otros cosa cosas nada algo aca aqui ahi alla esto eso este esa ese ya bien mal si no " +
+   "tal vez igual despues antes ahora hoy manana luego bueno listo dale ok che eh mmm em ehh ah uh mira fijate " +
+   "creo parece me se le nos les mi tu su yo vos el ella ellos nosotras nosotros puede puedo podes hay tengo " +
+   "tenemos tiene falta faltan queda quedan necesito necesitamos digo dije decir dijiste pongo pone anota anotar " +
+   "termine termino terminamos empiezo arranco sigo seguimos todo toda todos todas siempre nunca casi muy re " +
+   "por para con sin de del la las lo los un una unos unas y o e ni pero porque pues entonces tambien tampoco " +
+   "espera esperate perdon disculpa gracias hola chau listo aver haber").split(" ")
+    .forEach(function (w) { JUNKW[w] = 1; });
+  var JUNKP = ["como voy", "a ver", "que mas", "que me falta", "nada mas", "eso es todo", "ya esta", "me parece",
+    "no se", "vamos a ver", "donde estaba", "que otra cosa", "que se yo", "y que mas", "creo que", "me olvide",
+    "otra cosa", "lo de siempre", "por ahora", "nada", "listo", "bueno"];
+  function isJunk(name) {
+    var w = String(name || "").replace(/[¿?¡!.,;:"()]/g, " ").split(/\s+/).map(norm).filter(Boolean);
+    if (!w.length) return true;
+    if (w.length > 6) return true;                                      // una frase, no un producto
+    var j = w.join(" ");
+    if (JUNKP.indexOf(j) >= 0) return true;
+    if (w.every(function (x) { return JUNKW[x] === 1 || /^\d+$/.test(x); })) return true;
+    if (isRoom(name)) return true;
+    var known = baseFind(name) || dictCat(name) !== OTROS || state.learn[keyOf(name)];
+    // desconocido y con alguna frase de relleno adentro ("cómo voy con eso") -> no es un producto
+    if (!known && JUNKP.some(function (p) { return p.indexOf(" ") > 0 && (" " + j + " ").indexOf(" " + p + " ") >= 0; })) return true;
+    return false;
   }
   var ROOMS = { cocina: 1, bano: 1, lavadero: 1, heladera: 1, alacena: 1, despensa: 1, freezer: 1, living: 1,
                 patio: 1, habitacion: 1, dormitorio: 1, comedor: 1, placard: 1, casa: 1 };
@@ -737,6 +853,11 @@
       var pw = p.product.split(/\s+/).map(norm).filter(function (w) { return w && !STOP[w]; });
       if (p.product && (isRoom(p.product) || pw.every(function (w) { return ADJ[w] === 1; }) ||
           (!p.qty && pw.length === 1 && GENERIC[pw[0]] === 1))) p.product = "";
+      // palabras que no son un producto ("cómo voy", "a ver"): se descartan; con cantidad van a "¿Qué era?"
+      if (p.product && isJunk(p.product)) {
+        if (p.qty) unknown.push(s.toks.map(function (x) { return x.o; }).join(" "));
+        return;
+      }
       if (!p.product || !keyOf(p.product)) {
         // "me queda uno" / "dos litros": se refiere al producto anterior
         if (!p.qty) return;
@@ -773,8 +894,8 @@
       if (e.have) it.have = e.have;
       it.done = false;
     } else {
-      var c = categorize(e.name);   // lo que ella eligió antes > diccionario > lo que sugiere el modelo
-      it = { id: uid(), name: e.name, sec: e.sec || (c !== "Otros" ? c : (e.llmSec || "Otros")), buy: e.buy || "", have: e.have || "",
+      // si lo grabó en una sección, va ahí; si no: lo que eligió antes > lista de siempre > diccionario > modelo
+      it = { id: uid(), name: e.name, sec: hasSec(e.sec) ? e.sec : categorize(e.name, e.llmSec), buy: e.buy || "", have: e.have || "",
              done: false, disc: 0, inStore: !!inStore };
       state.items.push(it);
     }
@@ -830,7 +951,7 @@
   function renderArmar() {
     var box = $("armarList");
     if (!state.items.length) {
-      box.innerHTML = '<div class="empty">La lista está vacía.<br>Tocá el micrófono y decí lo que necesitás.</div>';
+      box.innerHTML = '<div class="empty">La lista está vacía.<br>Tocá el micrófono de una sección y decí lo que falta.</div>';
       return;
     }
     var html = "";
@@ -933,19 +1054,25 @@
     return "";
   }
   function takeSecs(t) { return (t.acc || 0) + (t.running ? (Date.now() - t.t0) / 1000 : 0); }
-  function recSecs() {
+  function kindOf(t) { return t.kind || "list"; }
+  // segundos grabados (sin contar lo que se pisa en los cortes); opcional: solo de una sección
+  function recSecs(kind, sec) {
     var s = 0;
-    takes.forEach(function (t) { s += Math.max(0, takeSecs(t) - (t.overlap || 0)); });
+    takes.forEach(function (t) {
+      if (kindOf(t) !== kind || (sec != null && (t.sec || "") !== sec)) return;
+      s += Math.max(0, takeSecs(t) - (t.overlap || 0));
+    });
     return s;
   }
   function sessSecs() { return rec.sessAcc + (rec.st === "recording" ? (Date.now() - rec.sessT0) / 1000 : 0); }
 
-  function newRecorder(stream, overlap) {
+  // sec: la sección donde va todo lo que se diga en este pedazo ("" = la app adivina). kind: "list" o "base"
+  function newRecorder(stream, overlap, sec, kind) {
     var mime = pickMime(), opts = { audioBitsPerSecond: 32000 }, mr;
     if (mime) opts.mimeType = mime;
     try { mr = new MediaRecorder(stream, opts); } catch (e) { mr = new MediaRecorder(stream); }
     var take = { id: uid(), mime: mr.mimeType || mime || "audio/webm", chunks: [], dur: 0, overlap: overlap || 0,
-                 created: Date.now(), acc: 0, t0: Date.now(), running: true };
+                 sec: sec || "", kind: kind || "list", created: Date.now(), acc: 0, t0: Date.now(), running: true };
     mr.ondataavailable = function (e) {
       if (!e.data || !e.data.size) return;
       take.chunks.push(e.data);
@@ -963,10 +1090,10 @@
       try { mr.stop(); } catch (e) { res(); }
     });
   }
-  // empezar el pedazo siguiente y cerrar el anterior 2 segundos después
+  // empezar el pedazo siguiente (misma sección) y cerrar el anterior 2 segundos después
   function rotate() {
     if (rec.old) return;
-    var r = newRecorder(rec.stream, OVERLAP);
+    var r = newRecorder(rec.stream, OVERLAP, rec.take.sec, rec.take.kind);
     rec.old = { mr: rec.mr, take: rec.take, timer: setTimeout(stopOld, OVERLAP * 1000) };
     rec.mr = r.mr; rec.take = r.take;
   }
@@ -977,13 +1104,14 @@
     return finishTake(o.mr, o.take);
   }
 
+  function secLabel(t) { return t && t.sec ? t.sec : "varias cosas"; }
   function setMicUI() {
     if (rec.st === "recording") {
       if (!rec.old && takeSecs(rec.take) >= TAKE_SECS) rotate();
       var ss = sessSecs();
       if (ss >= MAX_SESS) {
         stopRec().then(function () {
-          var m = "Pasaron 60 minutos: pausé la grabación. No se perdió nada. Tocá el micrófono para seguir, o “Listo”.";
+          var m = "Pasaron 60 minutos: pausé la grabación. No se perdió nada. Tocá una sección para seguir, o “Listo”.";
           $("interim").textContent = m; toast(m);
         });
         return;
@@ -991,17 +1119,31 @@
       if (ss >= WARN_SECS && !rec.warned) {
         rec.warned = true;
         toast("Te quedan 5 minutos de grabación");
-        $("interim").textContent = "Te quedan 5 minutos. Después se pausa sola y podés seguir tocando el micrófono.";
+        $("interim").textContent = "Te quedan 5 minutos. Después se pausa sola y podés seguir tocando una sección.";
       }
     }
-    var b = $("micBtn"), s = Math.floor(recSecs());
-    b.classList.toggle("on", rec.st === "recording");
-    $("micTxt").textContent = rec.st === "recording" ? "Grabando… " + mmss(s) + " · tocá para pausar"
-      : rec.st === "paused" ? "En pausa (" + mmss(s) + ") · tocá para seguir"
-      : s > 0 ? "Tocá y seguí hablando (" + mmss(s) + " grabado)"
-      : "Tocá y decí lo que necesitás";
-    $("level").classList.toggle("hidden", rec.st !== "recording");
-    $("doneBtn").disabled = working || !(state.draft.trim() || takes.length);
+    var cur = rec.st !== "idle" ? rec.take : null;
+    document.querySelectorAll("[data-rec]").forEach(function (b) {
+      var sec = b.getAttribute("data-rec"), kind = b.getAttribute("data-kind") || "list";
+      var act = !!cur && (cur.sec || "") === sec && kindOf(cur) === kind;
+      b.classList.toggle("on", act && rec.st === "recording");
+      b.classList.toggle("paused", act && rec.st === "paused");
+      var tm = b.querySelector(".tm"), x = Math.floor(recSecs(kind, sec));
+      if (tm) tm.textContent = act && rec.st === "recording" ? "● " + mmss(x) : act ? "⏸ " + mmss(x) : x > 0 ? "✓ " + mmss(x) : "";
+    });
+    document.querySelectorAll(".recStatus").forEach(function (el) {
+      var mine = el.getAttribute("data-kind") || "list", tot = Math.floor(recSecs(mine));
+      var act = !!cur && kindOf(cur) === mine;
+      el.textContent = act && rec.st === "recording" ? "🔴 Grabando en " + secLabel(cur) + "… " + mmss(tot) + " · tocala de nuevo para pausar"
+        : act ? "⏸ En pausa. Tocá una sección para seguir."
+        : rec.st === "starting" ? "Preparando el micrófono…"
+        : !cur && tot > 0 ? (mine === "base" ? "Leído: " + mmss(tot) + ". Seguí con otra sección, o tocá “Guardar lo leído”."
+                                             : "Grabado: " + mmss(tot) + ". Seguí con otra sección, o tocá “Listo”.")
+        : "";
+      el.classList.toggle("on", act && rec.st === "recording");
+    });
+    document.querySelectorAll(".level").forEach(function (el) { el.classList.toggle("hidden", rec.st !== "recording"); });
+    $("doneBtn").disabled = working || !(state.draft.trim() || takes.some(function (t) { return kindOf(t) === "list"; }));
   }
   function mmss(s) {
     var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = ("0" + (s % 60)).slice(-2);
@@ -1024,12 +1166,16 @@
         an.getByteTimeDomainData(buf);
         var m = 0;
         for (var i = 0; i < buf.length; i++) { var v = Math.abs(buf[i] - 128); if (v > m) m = v; }
-        $("levelBar").style.width = Math.min(100, 6 + m / 50 * 100) + "%";
+        var w = Math.min(100, 6 + m / 50 * 100) + "%";
+        document.querySelectorAll(".levelBar").forEach(function (el) { el.style.width = w; });
         rec.raf = requestAnimationFrame(loop);
       })();
     } catch (e) {}
   }
-  function stopMeter() { rec.an = null; cancelAnimationFrame(rec.raf); $("levelBar").style.width = "0"; }
+  function stopMeter() {
+    rec.an = null; cancelAnimationFrame(rec.raf);
+    document.querySelectorAll(".levelBar").forEach(function (el) { el.style.width = "0"; });
+  }
 
   function micFail(err) {
     rec.st = "idle"; setMicUI();
@@ -1039,22 +1185,33 @@
     $("interim").textContent = m; toast(m);
   }
 
-  function startRec() {
+  function startRec(sec, kind) {
     $("result").classList.add("hidden");
-    rec.st = "starting";
+    rec.st = "starting"; setMicUI();
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       .then(function (stream) {
         rec.stream = stream;
-        var r = newRecorder(stream, 0);
+        var r = newRecorder(stream, 0, sec, kind);
         rec.mr = r.mr; rec.take = r.take; rec.st = "recording";
         rec.sessAcc = 0; rec.sessT0 = Date.now(); rec.warned = false;
         startMeter(stream);
         clearInterval(rec.timer);
         rec.timer = setInterval(setMicUI, 500);
-        $("interim").textContent = "Hablá tranquila, con las pausas que quieras. Cuando termines, tocá “Listo”.";
+        $("interim").textContent = "Hablá tranquila, con las pausas que quieras. Cuando pases a otra sección, tocala. Al terminar, tocá “Listo”.";
         setMicUI();
       })
       .catch(micFail);
+  }
+  // pasar a otra sección sin cortar el micrófono: se cierra el pedazo actual y empieza otro
+  function switchRec(sec, kind) {
+    var mr = rec.mr, take = rec.take;
+    stopOld();
+    finishTake(mr, take);
+    var r = newRecorder(rec.stream, 0, sec, kind);
+    rec.mr = r.mr; rec.take = r.take;
+    if (rec.st === "paused") { rec.sessT0 = Date.now(); rec.st = "recording"; startMeter(rec.stream); }
+    $("interim").textContent = sec ? "Ahora todo lo que digas va a " + sec + "." : "Ahora la app se fija en qué sección va cada cosa.";
+    setMicUI();
   }
   function pauseRec() {
     if (rec.st !== "recording") return;
@@ -1065,7 +1222,7 @@
     rec.sessAcc += (Date.now() - rec.sessT0) / 1000;
     rec.st = "paused";
     stopMeter(); setMicUI();
-    $("interim").textContent = "En pausa. Tocá el micrófono para seguir, o “Listo” si terminaste.";
+    $("interim").textContent = "En pausa. Tocá una sección para seguir, o “Listo” si terminaste.";
   }
   function resumeRec() {
     if (rec.st !== "paused") return;
@@ -1077,7 +1234,7 @@
   }
   // Cierra la grabación y espera a que todo quede guardado
   function stopRec() {
-    if (!rec.mr) return Promise.resolve();
+    if (!rec.mr) { if (rec.st !== "starting") rec.st = "idle"; return Promise.resolve(); }
     var mr = rec.mr, take = rec.take, stream = rec.stream;
     if (rec.st === "recording") rec.sessAcc += (Date.now() - rec.sessT0) / 1000;
     rec.mr = null; rec.take = null; rec.st = "idle";
@@ -1089,12 +1246,36 @@
     return p;
   }
 
-  $("micBtn").addEventListener("click", function () {
-    if (!canRecord) { toast("Escribí en el cuadro, o usá el 🎤 del teclado."); $("draft").focus(); return; }
-    if (rec.st === "idle") startRec();
-    else if (rec.st === "recording") pauseRec();
-    else if (rec.st === "paused") resumeRec();
+  function handleRec(sec, kind) {
+    if (!canRecord) { toast("En este celular no se puede grabar. Escribí en el cuadro, o usá el 🎤 del teclado."); return; }
+    if (rec.st === "starting") return;
+    if (rec.st === "idle") { startRec(sec, kind); return; }
+    if ((rec.take.sec || "") === sec && kindOf(rec.take) === kind) {
+      if (rec.st === "recording") pauseRec(); else resumeRec();
+      return;
+    }
+    switchRec(sec, kind);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rec]");
+    if (b) handleRec(b.getAttribute("data-rec"), b.getAttribute("data-kind") || "list");
   });
+  function renderSecMics() {
+    $("secMics").innerHTML = state.sections.map(function (s) {
+      return '<button class="secmic" data-rec="' + esc(s) + '" data-kind="list"><span class="ic">🎤</span><span>' + esc(s) +
+        '</span><span class="tm"></span></button>';
+    }).join("") + '<button class="secmic wide" data-rec="" data-kind="list"><span class="ic">🎤</span><span>Varias cosas juntas</span>' +
+      '<span class="tm"></span></button>';
+    setMicUI();
+  }
+  // sacar pedazos ya usados (de la lista o de "lo de siempre")
+  function dropTakes(kind) {
+    takes = takes.filter(function (t) {
+      if (kindOf(t) !== kind) return true;
+      idb.del("takes", t.id).catch(noop);
+      return false;
+    });
+  }
 
   // si sale de la app, se cierra la grabación (queda guardada) para no perder nada
   document.addEventListener("visibilitychange", function () {
@@ -1108,10 +1289,11 @@
   });
 
   $("clearDraftBtn").addEventListener("click", function () {
-    if (!state.draft.trim() && !takes.length && rec.st === "idle") return;
+    var has = takes.some(function (t) { return kindOf(t) === "list"; });
+    if (!state.draft.trim() && !has && rec.st === "idle") return;
     if (!confirm("¿Borrar lo que dictaste? (La lista no se toca.)")) return;
     stopRec().then(function () {
-      takes = []; idb.clear("takes").catch(noop);
+      dropTakes("list");
       state.draft = ""; $("draft").value = ""; save();
       $("interim").textContent = ""; setMicUI();
     });
@@ -1123,25 +1305,33 @@
   function setWorking(on, msg) {
     working = on;
     $("doneBtn").textContent = on ? "⏳ " + (msg || "Armando la lista…") : "✅ Listo, armar la lista";
+    var bs = $("bSave");
+    if (bs) { bs.disabled = on; bs.textContent = on ? "⏳ " + (msg || "Guardando…") : "✅ Guardar lo leído"; }
     setMicUI();
+  }
+
+  // junta lo grabado de un tipo ("list" o "base") en un trabajo para pasar a texto
+  function makeJob(kind, text) {
+    var tk = takes.filter(function (t) { return kindOf(t) === kind && t.chunks && t.chunks.length; });
+    if (!text && !tk.length) { dropTakes(kind); return null; }
+    var job = {
+      id: uid(), created: Date.now(), kind: kind, text: text || "",
+      takes: tk.map(function (t) {
+        return { id: t.id, mime: t.mime, dur: t.dur, overlap: t.overlap || 0, sec: t.sec || "", blob: new Blob(t.chunks, { type: t.mime }) };
+      })
+    };
+    dropTakes(kind);
+    if (job.takes.length) { pending.push(job); idb.put("jobs", job).catch(noop); }
+    return job;
   }
 
   $("doneBtn").addEventListener("click", function () {
     if (working) return;
     stopRec().then(function () {
-      var text = state.draft.trim();
-      var tk = takes.filter(function (t) { return t.chunks && t.chunks.length; });
-      if (!text && !tk.length) return;
-      var job = {
-        id: uid(), created: Date.now(), text: text,
-        takes: tk.map(function (t) {
-          return { id: t.id, mime: t.mime, dur: t.dur, overlap: t.overlap || 0, blob: new Blob(t.chunks, { type: t.mime }) };
-        })
-      };
-      takes = []; idb.clear("takes").catch(noop);
+      var job = makeJob("list", state.draft.trim());
+      if (!job) { setMicUI(); return; }
       state.draft = ""; $("draft").value = ""; save();
       $("interim").textContent = "";
-      if (job.takes.length) { pending.push(job); idb.put("jobs", job).catch(noop); }
       return processJob(job, true);
     });
   });
@@ -1172,9 +1362,10 @@
   function mergeTakes(tks) {
     var out = [];
     tks.forEach(function (t, ti) {
-      var segs = (t.segs || []).map(function (s) { return { take: ti, start: s.start, end: s.end, text: String(s.text || "").trim() }; })
+      var segs = (t.segs || []).map(function (s) { return { take: ti, sec: t.sec || "", start: s.start, end: s.end, text: String(s.text || "").trim() }; })
         .filter(function (s) { return s.text; });
-      if (ti > 0 && out.length && segs.length) {
+      // solo se busca lo repetido en los cortes automáticos (donde dos pedazos se pisan)
+      if (ti > 0 && t.overlap && out.length && segs.length) {
         var prev = [];
         out.slice(-6).forEach(function (s) { prev = prev.concat(wtoks(s.text).map(wn)); });
         prev = prev.slice(-40);
@@ -1186,7 +1377,7 @@
         for (var m = Math.min(25, prev.length, next.length); m >= 1 && !cut; m--) {
           var a = prev.slice(prev.length - m), b = next.slice(0, m), eq = 0;
           for (var i = 0; i < m; i++) if (a[i] === b[i]) eq++;
-          if (eq === m && (m >= 2 || (t.overlap && segs[0].start < t.overlap))) cut = m;
+          if (eq === m && (m >= 2 || segs[0].start < t.overlap)) cut = m;
           else if (m >= 4 && eq >= Math.ceil(m * 0.75) && a[m - 1] === b[m - 1]) cut = m;
         }
         if (cut) {
@@ -1196,9 +1387,9 @@
             var w = wtoks(s.text);
             var drop = Math.min(left, w.length);
             left -= drop;
-            return { take: s.take, start: s.start, end: s.end, text: w.slice(drop).join(" ") };
+            return { take: s.take, sec: s.sec, start: s.start, end: s.end, text: w.slice(drop).join(" ") };
           }).filter(function (s) { return s.text; });
-        } else if (t.overlap) {
+        } else {
           // no se encontró la repetición: se saca solo lo que cae entero dentro de los 2 segundos pisados
           segs = segs.filter(function (s) { return s.end > t.overlap - 0.2; });
         }
@@ -1208,9 +1399,21 @@
     return out;
   }
 
+  // lo que el modelo necesita saber de ella: sus secciones (y qué entra en cada una) y su lista de siempre
+  function ctxFields(kind) {
+    var inc = {};
+    SECTIONS.forEach(function (c) { var m = mapSec(c); if (m && keyOf(m) !== keyOf(c)) (inc[m] = inc[m] || []).push(c); });
+    return {
+      kind: kind || "list",
+      sections: JSON.stringify(state.sections.map(function (s) { return { n: s, inc: (inc[s] || []).join(", ") }; })),
+      base: JSON.stringify(state.base.slice(0, 400).map(function (b) { return { n: b.name, s: b.sec }; }))
+    };
+  }
+
   function processJob(job, interactive) {
     var n = job.takes.length;
-    setWorking(true, n ? "Pasando el audio a texto…" : "Armando la lista…");
+    var base = job.kind === "base";
+    setWorking(true, n ? "Pasando el audio a texto…" : base ? "Guardando…" : "Armando la lista…");
     var chain = navigator.onLine === false ? Promise.reject(Object.assign(new Error("offline"), { code: "net" })) : Promise.resolve();
     // 1) cada pedazo se pasa a texto por separado (si ya se hizo antes, no se repite)
     job.takes.forEach(function (t, i) {
@@ -1225,10 +1428,12 @@
     });
     // 2) se juntan los textos y se arma una sola lista
     return chain.then(function () {
-      setWorking(true, "Armando la lista…");
+      setWorking(true, base ? "Guardando…" : "Armando la lista…");
       var segments = mergeTakes(job.takes);
       if (!segments.length && !job.text) return { text: "", segments: [], items: [] };
-      return post({ mode: "lista", text: job.text || "", segments: JSON.stringify(segments) })
+      var f = ctxFields(job.kind);
+      f.mode = "lista"; f.text = job.text || ""; f.segments = JSON.stringify(segments);
+      return post(f)
         .then(function (d) { return { text: d.text, segments: segments, items: d.items }; });
     }).then(function (d) {
       applyResult(job, d, interactive);
@@ -1311,28 +1516,45 @@
     return /^(null|undefined|ninguno|-)$/i.test(v) ? "" : v;
   }
 
+  // pedazos de texto seguidos de la misma sección (para el diccionario del celular, si el modelo no respondió)
+  function textGroups(job, d) {
+    var g = [], segs = d.segments || [];
+    if (job.text) g.push({ sec: "", text: job.text });
+    segs.forEach(function (x) {
+      var last = g[g.length - 1], sec = x.sec || "";
+      if (last && last.sec === sec && last.fromSeg) last.text += " " + x.text;
+      else g.push({ sec: sec, text: x.text, fromSeg: true });
+    });
+    if (!g.length && d.text) g.push({ sec: "", text: d.text });
+    return g;
+  }
+  function clipOf(job, seg) { return seg ? { job: job.id, take: seg.take, start: seg.start, end: seg.end } : null; }
+
   function applyResult(job, d, interactive) {
+    if (job.kind === "base") return applyBase(job, d, interactive);
     var entries = [], unsure = [], segs = d.segments || [];
     if (Array.isArray(d.items)) {
       d.items.forEach(function (x) {
         if (!x || typeof x !== "object") return;
         var prod = cleanQty(x.producto), buy = cleanQty(x.comprar), have = cleanQty(x.quedan);
         var seg = typeof x.seg === "number" && segs[x.seg] ? segs[x.seg] : null;
-        if (!prod || isRoom(prod)) {
-          if (buy || have) unsure.push({ buy: buy, have: have, heard: seg ? seg.text : "",
-            clip: seg ? { job: job.id, take: seg.take, start: seg.start, end: seg.end } : null });
+        var sec = seg && hasSec(seg.sec) ? seg.sec : "";     // lo grabó en esa sección: va ahí, sin adivinar
+        var name = prod ? correctName(prod) : "";
+        // solo entra si es un producto claro; lo demás se descarta (o va a "¿Qué era?" si tenía cantidad)
+        if (!name || isJunk(prod) || isJunk(name)) {
+          if (buy || have) unsure.push({ buy: buy, have: have, sec: sec, heard: seg ? seg.text : "", clip: clipOf(job, seg) });
           return;
         }
-        var name = correctName(prod);
-        entries.push({ key: keyOf(name), name: name, buy: buy, have: have,
-          llmSec: SECTIONS.indexOf(x.seccion) >= 0 ? x.seccion : "" });
+        entries.push({ key: keyOf(name), name: name, buy: buy, have: have, sec: sec, llmSec: hasSec(x.seccion) ? x.seccion : "" });
       });
     } else {
-      var res = parseDictado(d.text || job.text || "");
-      entries = res.entries;
-      res.unknown.forEach(function (u) {
-        var p = parseSeg(tokens(u));
-        unsure.push({ buy: p.qty || u, have: "", heard: p.qty === u ? "" : u, clip: null });
+      textGroups(job, d).forEach(function (g) {
+        var res = parseDictado(g.text);
+        res.entries.forEach(function (e) { if (hasSec(g.sec)) e.sec = g.sec; entries.push(e); });
+        res.unknown.forEach(function (u) {
+          var p = parseSeg(tokens(u));
+          unsure.push({ buy: p.qty || u, have: "", sec: g.sec, heard: p.qty === u ? "" : u, clip: null });
+        });
       });
     }
 
@@ -1351,7 +1573,7 @@
       return "<li><b>" + esc(it.name) + "</b>" + (q ? " — " + esc(q) : "") + ' <span class="note">(' + esc(it.sec) + ")</span></li>";
     });
     unsure.forEach(function (u) {
-      state.items.push({ id: uid(), name: "¿Qué era?", sec: "Otros", buy: u.buy, have: u.have, done: false, disc: 0,
+      state.items.push({ id: uid(), name: "¿Qué era?", sec: hasSec(u.sec) ? u.sec : OTROS, buy: u.buy, have: u.have, done: false, disc: 0,
         unsure: true, heard: u.heard, clip: u.clip });
     });
     save(); render();
@@ -1370,6 +1592,36 @@
       box.classList.add("hidden");
       toast("Listo, lo deshice. Lo que dijiste quedó escrito en el cuadro.");
     });
+  }
+
+  // ---------- "lo que compro siempre" ----------
+  function addBase(name, sec, hint) {
+    name = cap(String(name || "").trim()).slice(0, 60);
+    if (!name || isJunk(name)) return false;
+    var ex = baseFind(name);
+    if (ex) { if (hasSec(sec)) ex.sec = sec; return false; }
+    state.base.push({ name: name, sec: hasSec(sec) ? sec : categorize(name, hint) });
+    return true;
+  }
+  var baseRedraw = null;
+  function applyBase(job, d, interactive) {
+    var n = 0, segs = d.segments || [];
+    if (Array.isArray(d.items)) {
+      d.items.forEach(function (x) {
+        if (!x || typeof x !== "object") return;
+        var prod = cleanQty(x.producto);
+        if (!prod || isJunk(prod)) return;
+        var seg = typeof x.seg === "number" && segs[x.seg] ? segs[x.seg] : null;
+        if (addBase(correctName(prod), seg && seg.sec, x.seccion)) n++;
+      });
+    } else {
+      textGroups(job, d).forEach(function (g) {
+        parseDictado(g.text).entries.forEach(function (e) { if (addBase(e.name, g.sec)) n++; });
+      });
+    }
+    save();
+    if (baseRedraw) baseRedraw();
+    toast(n ? "Guardé " + n + (n === 1 ? " producto" : " productos") + " en “Lo que compro siempre”" : "No entendí productos nuevos para guardar");
   }
 
   // ---------- escuchar un pedacito del audio ----------
@@ -1413,7 +1665,8 @@
     toast("Lista vacía");
   });
 
-  $("orderBtn").addEventListener("click", function () { if (rec.st === "recording") pauseRec(); openOrder(); });
+  $("orderBtn").addEventListener("click", function () { stopRec().then(openSections); });
+  $("baseBtn").addEventListener("click", openBase);
 
   // cargar lo que quedó guardado (grabación sin terminar y pendientes)
   idb.all("takes").then(function (t) {
@@ -1439,7 +1692,7 @@
       '<div class="row"><div><label class="lbl">Comprar</label><input type="text" id="eBuy" value="' + esc(it.buy) + '" placeholder="Ej: 7"></div>' +
       '<div><label class="lbl">Quedan</label><input type="text" id="eHave" value="' + esc(it.have) + '" placeholder="Ej: 1"></div></div>' +
       '<label class="lbl">Sección</label><div class="secs" id="eSecs">' +
-      state.order.map(function (s) { return '<button data-s="' + esc(s) + '" class="' + (s === sec && !wasUnsure ? "on" : "") + '">' + esc(s) + "</button>"; }).join("") +
+      allSecs().map(function (s) { return '<button data-s="' + esc(s) + '" class="' + (s === sec && !wasUnsure ? "on" : "") + '">' + esc(s) + "</button>"; }).join("") +
       "</div>" +
       '<button class="btn" id="eSave" style="margin-top:16px">Guardar</button>' +
       '<div class="row" style="margin-top:10px"><button class="btn sec small" id="eCancel">Cancelar</button>' +
@@ -1461,7 +1714,7 @@
           it.have = sh.querySelector("#eHave").value.trim();
           if (wasUnsure) {
             it.unsure = false; delete it.heard;
-            if (!secTouched) sec = categorize(it.name);
+            if (!secTouched) sec = hasSec(it.sec) ? it.sec : categorize(it.name);
             // si ya estaba en la lista, se junta con ese
             var other = findByKey(keyOf(it.name));
             if (other && other !== it) {
@@ -1484,72 +1737,123 @@
       });
   }
 
-  // ---------- ordenar secciones ----------
-  var SEC_ALIAS = {
-    "Verdulería": "verduleria verdura fruta fruteria",
-    "Carnicería": "carniceria carne",
-    "Fiambrería": "fiambreria fiambre",
-    "Lácteos": "lacteo leche heladera",
-    "Panadería": "panaderia pan",
-    "Almacén": "almacen seco",
-    "Bebidas": "bebida gaseosa",
-    "Congelados": "congelado freezer",
-    "Limpieza": "limpieza",
-    "Perfumería": "perfumeria higiene",
-    "Mascotas": "mascota perro gato",
-    "Otros": "otro"
-  };
-  function parseOrder(text) {
-    var found = [];
-    tokens(text).forEach(function (t) {
-      var s = stem(t.n);
-      Object.keys(SEC_ALIAS).forEach(function (sec) {
-        if (found.indexOf(sec) < 0 && SEC_ALIAS[sec].split(" ").map(stem).indexOf(s) >= 0) found.push(sec);
-      });
+  // ---------- mis secciones (las escribe ella, en el orden de su recorrido) ----------
+  function parseSections(txt) {
+    var lines = String(txt || "").split(/\n/).filter(function (l) { return l.trim(); });
+    if (lines.length === 1) lines = lines[0].split(/[,;]| y /);
+    var out = [];
+    lines.forEach(function (l) {
+      l = cap(l.replace(/^[\s\d.)\-•*]+/, "").replace(/[.]+$/, "").trim()).slice(0, 30);
+      if (!l || !keyOf(l) || keyOf(l) === keyOf(OTROS)) return;
+      if (out.some(function (o) { return keyOf(o) === keyOf(l); })) return;
+      out.push(l);
     });
-    return found;
+    return out.slice(0, 20);
   }
-  function openOrder() {
-    function draw(sh) {
-      sh.querySelector("#oList").innerHTML = state.order.map(function (s, i) {
-        return '<div class="ord"><span class="n">' + (i + 1) + '</span><span class="s">' + esc(s) + "</span>" +
-          '<button data-i="' + i + '" data-d="-1" aria-label="Subir"' + (i === 0 ? " disabled" : "") + ">▲</button>" +
-          '<button data-i="' + i + '" data-d="1" aria-label="Bajar"' + (i === state.order.length - 1 ? " disabled" : "") + ">▼</button></div>";
+  function setSections(list) {
+    function remap(sec, name) {
+      if (list.indexOf(sec) >= 0) return sec;
+      for (var i = 0; i < list.length; i++) if (keyOf(list[i]) === keyOf(sec || "")) return list[i];
+      return mapSec(sec, list) || mapSec(dictCat(name), list) || OTROS;
+    }
+    state.sections = list;
+    state.items.forEach(function (it) { it.sec = remap(it.sec, it.name); });
+    state.base.forEach(function (b) { b.sec = remap(b.sec, b.name); });
+    Object.keys(state.learn).forEach(function (k) {
+      var v = remap(state.learn[k], k);
+      if (v === OTROS) delete state.learn[k]; else state.learn[k] = v;
+    });
+    save();
+  }
+  function openSections() {
+    openSheet(
+      "<h3>🗂 Mis secciones</h3>" +
+      '<p class="note" style="margin-top:0">Escribí tus secciones <b>en el orden en que recorrés el súper</b>, una por renglón. ' +
+      "Ej: Limpieza, Comida, Frío. Quedan guardadas hasta que las cambies.</p>" +
+      '<textarea id="sTxt" class="secta" autocomplete="off">' + esc(state.sections.join("\n")) + "</textarea>" +
+      '<p class="note">“Otros” está siempre al final: no hace falta escribirlo.</p>' +
+      '<button class="btn" id="sSave">Guardar</button>' +
+      '<button class="btn sec small" id="sCancel">Cancelar</button>',
+      function (sh) {
+        sh.querySelector("#sCancel").addEventListener("click", closeSheet);
+        sh.querySelector("#sSave").addEventListener("click", function () {
+          var list = parseSections(sh.querySelector("#sTxt").value);
+          if (!list.length) { toast("Escribí al menos una sección"); return; }
+          setSections(list);
+          closeSheet(); render();
+          toast("Secciones guardadas ✔");
+        });
+      });
+  }
+
+  // ---------- "lo que compro siempre": lo lee una vez, sección por sección ----------
+  function openBase() {
+    if (rec.st === "recording" && kindOf(rec.take) === "list") pauseRec();
+    function draw() {
+      var box = $("bList");
+      if (!box) return;
+      box.innerHTML = allSecs().map(function (sec) {
+        var its = state.base.filter(function (b) { return sec === OTROS ? !hasSec(b.sec) : b.sec === sec; });
+        if (sec === OTROS && !its.length) return "";
+        return '<div class="bsec"><div class="bh"><b>' + esc(sec) + "</b>" +
+          (sec === OTROS ? "" : '<button class="secmic small" data-rec="' + esc(sec) + '" data-kind="base"><span class="ic">🎤</span>' +
+            '<span>Leer</span><span class="tm"></span></button>') + "</div>" +
+          '<div class="bitems">' + (its.length ? its.map(function (b) {
+            return '<button data-bdel="' + esc(b.name) + '" aria-label="Sacar ' + esc(b.name) + '">' + esc(b.name) + "<span>✕</span></button>";
+          }).join("") : '<span class="note">Todavía nada.</span>') + "</div></div>";
       }).join("");
+      setMicUI();
+    }
+    function saveRead() {
+      return stopRec().then(function () {
+        $("interim").textContent = "";
+        var job = makeJob("base", "");
+        if (job) return processJob(job, true);
+      });
     }
     openSheet(
-      "<h3>↕️ Orden de tu súper</h3>" +
-      '<p class="note" style="margin-top:0">Poné primero la sección por donde empezás a recorrer. Queda guardado.</p>' +
-      '<button class="mic" id="oMic"><span class="ic">🎤</span><span id="oMicTxt">Decir el orden</span></button>' +
-      '<div class="interim" id="oInterim">Ej: “limpieza, perfumería, almacén, verdulería, carnicería”</div>' +
-      '<div id="oList"></div>' +
-      '<button class="btn" id="oDone" style="margin-top:12px">Listo</button>',
+      "<h3>📋 Lo que compro siempre</h3>" +
+      '<p class="note" style="margin-top:0">Agarrá tu lista de siempre. Tocá <b>🎤 Leer</b> en una sección, leé lo que comprás ahí, ' +
+      "y pasá a la siguiente. Al final tocá “Guardar lo leído”. Se hace una sola vez.</p>" +
+      '<div class="recStatus" data-kind="base"></div><div class="level hidden"><div class="levelBar"></div></div>' +
+      '<div id="bList"></div>' +
+      '<button class="btn" id="bSave" style="margin-top:12px">✅ Guardar lo leído</button>' +
+      '<label class="lbl" for="bName">O escribí uno:</label>' +
+      '<div class="addrow"><input type="text" id="bName" placeholder="Ej: Lavandina" autocomplete="off" enterkeyhint="done">' +
+      '<button class="btn" id="bAdd">Agregar</button></div>' +
+      '<button class="btn sec small" id="bClose" style="margin-top:12px">Cerrar</button>',
       function (sh) {
-        draw(sh);
-        sh.querySelector("#oList").addEventListener("click", function (e) {
-          var b = e.target.closest("button"); if (!b) return;
-          var i = +b.getAttribute("data-i"), d = +b.getAttribute("data-d"), j = i + d;
-          var tmp = state.order[i]; state.order[i] = state.order[j]; state.order[j] = tmp;
-          save(); draw(sh);
+        baseRedraw = draw;
+        sheetOnClose = function () {
+          baseRedraw = null;
+          // si quedó algo leído sin guardar, se guarda solo
+          if (rec.st !== "idle" && kindOf(rec.take) === "base") saveRead();
+          else if (takes.some(function (t) { return kindOf(t) === "base"; })) saveRead();
+        };
+        draw();
+        setWorking(working);
+        sh.querySelector("#bList").addEventListener("click", function (e) {
+          var b = e.target.closest("[data-bdel]"); if (!b) return;
+          var name = b.getAttribute("data-bdel");
+          state.base = state.base.filter(function (x) { return x.name !== name; });
+          save(); draw(); toast("Saqué " + name);
         });
-        var oMic = sh.querySelector("#oMic");
-        if (!micOK) oMic.classList.add("hidden");
-        oMic.addEventListener("click", function () {
-          listen({
-            start: function (s) { oMic.classList.add("on"); sh.querySelector("#oMicTxt").textContent = "Te escucho… " + mmss(s); },
-            interim: function (t) { sh.querySelector("#oInterim").textContent = "“" + t + "”"; },
-            final: function (t) {
-              var f = parseOrder(t);
-              if (!f.length) { toast("No reconocí ninguna sección. Probá de nuevo."); return; }
-              state.order = f.concat(state.order.filter(function (s) { return f.indexOf(s) < 0; }));
-              save(); draw(sh);
-              toast("Orden guardado ✔");
-            },
-            error: function (code) { var m = micError(code); if (m) toast(m); },
-            end: function () { oMic.classList.remove("on"); sh.querySelector("#oMicTxt").textContent = "Decir el orden"; }
-          });
+        sh.querySelector("#bSave").addEventListener("click", function () {
+          if (working) return;
+          if (rec.st === "idle" && !takes.some(function (t) { return kindOf(t) === "base"; })) {
+            toast("Primero tocá 🎤 Leer en una sección"); return;
+          }
+          saveRead();
         });
-        sh.querySelector("#oDone").addEventListener("click", function () { closeSheet(); render(); });
+        function addTyped() {
+          var inp = sh.querySelector("#bName"), v = inp.value.trim();
+          if (!v) { inp.focus(); return; }
+          if (addBase(correctName(v))) { save(); draw(); toast("Agregado"); } else toast("Ya estaba, o no es un producto");
+          inp.value = "";
+        }
+        sh.querySelector("#bAdd").addEventListener("click", addTyped);
+        sh.querySelector("#bName").addEventListener("keydown", function (e) { if (e.key === "Enter") addTyped(); });
+        sh.querySelector("#bClose").addEventListener("click", closeSheet);
       });
   }
 
@@ -1558,14 +1862,23 @@
   // =====================================================================
   var openDisc = null, addingSec = null;
 
+  // la sección de la carnicería de ella (para "¡Me tocó el turno!")
+  function meatSec() {
+    for (var i = 0; i < state.sections.length; i++)
+      if (stemsOf(state.sections[i]).some(function (w) { return /^(carn|poll|pescad)/.test(w); })) return state.sections[i];
+    return "";
+  }
   function renderSuper() {
-    var box = $("superList"), html = "";
+    var box = $("superList"), html = "", os = $("otherSec"), ov = os.value;
+    os.innerHTML = allSecs().map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+    os.value = allSecs().indexOf(ov) >= 0 ? ov : OTROS;
     if (!state.items.length) {
       html += '<div class="empty">No hay nada en la lista.<br>Armala en <b>📝 Armar lista</b>.</div>';
     }
+    var meat = meatSec();
     grouped(state.items).forEach(function (g) {
-      if (!g.items.length && g.sec !== MEAT) return;
-      if (!state.items.length && g.sec !== MEAT) return;
+      if (!g.items.length && g.sec !== meat) return;
+      if (!state.items.length && g.sec !== meat) return;
       html += '<h2 id="sec-' + esc(g.sec) + '"><span>' + esc(g.sec) + '</span><button class="plus" data-add="' + esc(g.sec) +
         '" aria-label="Agregar en ' + esc(g.sec) + '">+</button></h2>';
       if (addingSec === g.sec) {
@@ -1597,8 +1910,8 @@
   function addInStore(name, sec) {
     name = (name || "").trim();
     if (!name) return null;
-    var it = upsert({ key: keyOf(name), name: cap(name), sec: sec }, true);
-    if (sec && it.sec !== sec) { it.sec = sec; state.learn[keyOf(it.name)] = sec; }
+    var it = upsert({ key: keyOf(name), name: correctName(name), sec: sec }, true);
+    if (hasSec(sec) && it.sec !== sec) { it.sec = sec; state.learn[keyOf(it.name)] = sec; }
     save();
     return it;
   }
@@ -1639,8 +1952,6 @@
     if (e.target.id === "addName" && e.key === "Enter") $("addGo").click();
   });
 
-  $("otherSec").innerHTML = SECTIONS.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
-  $("otherSec").value = "Otros";
   function otherAdd() {
     var it = addInStore($("otherName").value, $("otherSec").value);
     if (!it) { $("otherName").focus(); return; }
@@ -1653,7 +1964,7 @@
 
   $("turnoBtn").addEventListener("click", function () {
     if (state.view !== "super") { state.view = "super"; save(); render(); }
-    var h = $("sec-" + MEAT);
+    var h = $("sec-" + meatSec());
     if (!h) return;
     h.scrollIntoView({ behavior: "smooth", block: "start" });
     h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash");
@@ -1794,13 +2105,17 @@
   //  VENTANAS, ENCABEZADO Y NAVEGACIÓN
   // =====================================================================
   function openSheet(html, bind) {
+    if (sheetOnClose) { var f = sheetOnClose; sheetOnClose = null; f(); }
     $("sheet").innerHTML = html;
     $("modal").classList.remove("hidden");
     $("sheet").scrollTop = 0;
     bind($("sheet"));
   }
+  var sheetOnClose = null;
   function closeSheet() {
     if (activeRec) activeRec.abort();
+    var f = sheetOnClose; sheetOnClose = null;
+    if (f) f();
     $("modal").classList.add("hidden");
     $("sheet").innerHTML = "";
   }
@@ -1808,7 +2123,7 @@
 
   function renderHeader() {
     var v = state.view, t = $("title"), p = $("progress");
-    $("turnoBtn").classList.toggle("hidden", v !== "super");
+    $("turnoBtn").classList.toggle("hidden", v !== "super" || !meatSec());
     if (v === "armar") {
       t.textContent = "📝 Armar la lista";
       p.textContent = state.items.length ? state.items.length + " productos anotados" : "Decí lo que necesitás comprar";
@@ -1827,7 +2142,7 @@
     document.querySelectorAll("nav button").forEach(function (b) {
       b.setAttribute("aria-current", b.getAttribute("data-view") === state.view);
     });
-    if (state.view === "armar") renderArmar();
+    if (state.view === "armar") { renderSecMics(); renderArmar(); }
     if (state.view === "super") renderSuper();
     if (state.view === "hist") renderHist();
     renderHeader();
@@ -1861,7 +2176,7 @@
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
-  window.__app = { mergeTakes: mergeTakes, player: function () { return player; }, correctName: correctName, parseDictado: parseDictado, categorize: categorize, parseOrder: parseOrder, parseMoney: parseMoney }; // para pruebas
+  window.__app = { mergeTakes: mergeTakes, player: function () { return player; }, correctName: correctName, parseDictado: parseDictado, categorize: categorize, isJunk: isJunk, mapSec: mapSec, parseSections: parseSections, setSections: setSections, applyResult: applyResult, state: function () { return state; }, parseMoney: parseMoney }; // para pruebas
   render();
 })();
 </script>
