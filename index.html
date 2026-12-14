@@ -424,6 +424,7 @@
 
     <button class="btn sec" id="orderBtn">🗂 Mis secciones</button>
     <button class="btn sec" id="baseBtn">📋 Lo que compro siempre</button>
+    <button class="btn sec hidden" id="reuseBtn"></button>
     <button class="btn sec small" id="wipeBtn">🗑 Vaciar toda la lista</button>
   </section>
 
@@ -1709,20 +1710,29 @@
         sh.querySelector("#eSave").addEventListener("click", function () {
           var name = sh.querySelector("#eName").value.trim();
           if (wasUnsure && !name) { toast("Escribí qué producto era, o tocá Borrar."); return; }
-          if (name) it.name = wasUnsure ? correctName(name) : cap(name);
+          if (!name) {   // borró el nombre: se saca de la lista (en todas las pantallas)
+            if (!confirm("¿Sacar este producto de la lista?")) return;
+            state.items = state.items.filter(function (x) { return x !== it; });
+            save(); closeSheet(); render(); toast("Borrado"); return;
+          }
+          var renamed = keyOf(name) !== keyOf(it.name);
+          it.name = wasUnsure ? correctName(name) : cap(name);
+          // cambió el producto: va a la sección del producto nuevo (salvo que ella eligió otra)
+          if (renamed && !wasUnsure && !secTouched) { var ns = categorize(it.name); if (ns !== OTROS) sec = ns; }
           it.buy = sh.querySelector("#eBuy").value.trim();
           it.have = sh.querySelector("#eHave").value.trim();
           if (wasUnsure) {
             it.unsure = false; delete it.heard;
             if (!secTouched) sec = hasSec(it.sec) ? it.sec : categorize(it.name);
-            // si ya estaba en la lista, se junta con ese
-            var other = findByKey(keyOf(it.name));
-            if (other && other !== it) {
-              if (it.buy) other.buy = it.buy;
-              if (it.have) other.have = it.have;
-              state.items = state.items.filter(function (x) { return x !== it; });
-              save(); closeSheet(); render(); return;
-            }
+          }
+          // si ya estaba en la lista con ese nombre, se junta con ese
+          var other = null, nk = keyOf(it.name);
+          if (wasUnsure || renamed) state.items.forEach(function (x) { if (!other && x !== it && !x.unsure && keyOf(x.name) === nk) other = x; });
+          if (other && other !== it) {
+            if (it.buy) other.buy = it.buy;
+            if (it.have) other.have = it.have;
+            state.items = state.items.filter(function (x) { return x !== it; });
+            save(); closeSheet(); render(); toast("Ya estaba en la lista: lo junté"); return;
           }
           // si ella la cambia de sección, se recuerda para siempre
           if (secTouched && sec !== categorize(it.name)) state.learn[keyOf(it.name)] = sec;
@@ -1904,7 +1914,7 @@
     });
     box.innerHTML = html;
     var inp = $("addName");
-    if (inp) inp.focus();
+    if (inp && state.view === "super") inp.focus();
   }
 
   function addInStore(name, sec) {
@@ -2017,7 +2027,7 @@
           var p = {
             id: uid(), date: new Date().toISOString(), total: total,
             items: state.items.map(function (it) {
-              return { name: it.name, buy: it.buy, have: it.have, disc: it.disc || 0, inStore: !!it.inStore, bought: !!it.done };
+              return { name: it.name, sec: it.sec, buy: it.buy, have: it.have, disc: it.disc || 0, inStore: !!it.inStore, bought: !!it.done, unsure: !!it.unsure };
             })
           };
           state.history.unshift(p);
@@ -2083,11 +2093,13 @@
       "<b>COMPRADO (" + bought.length + ")</b>" + bought.map(function (i) { return line(i, "✓"); }).join("") +
       (missing.length ? "<hr><b>NO SE COMPRÓ (" + missing.length + ")</b>" + missing.map(function (i) { return line(i, "✗", "x"); }).join("") : "") +
       '<hr><div class="tot"><span>TOTAL</span><span>' + money(p.total) + "</span></div></div>" +
-      '<button class="btn" id="tClose" style="margin-top:16px">Cerrar</button>' +
+      '<button class="btn" id="tReuse" style="margin-top:16px">🔁 Usar esta lista de nuevo</button>' +
+      '<button class="btn sec" id="tClose" style="margin-top:10px">Cerrar</button>' +
       '<div class="row" style="margin-top:10px"><button class="btn sec small" id="tEdit">Cambiar total</button>' +
       '<button class="btn sec small" id="tDel">Borrar compra</button></div>',
       function (sh) {
         sh.querySelector("#tClose").addEventListener("click", closeSheet);
+        sh.querySelector("#tReuse").addEventListener("click", function () { closeSheet(); reuseList(p); });
         sh.querySelector("#tEdit").addEventListener("click", function () {
           var v = prompt("Total gastado:", p.total == null ? "" : String(p.total).replace(".", ","));
           if (v === null) return;
@@ -2100,6 +2112,40 @@
         });
       });
   }
+
+  // ---------- reutilizar la lista anterior (compran casi lo mismo todos los meses) ----------
+  function renderReuse() {
+    var p = state.history[0], b = $("reuseBtn");
+    b.classList.toggle("hidden", !p);
+    if (p) b.textContent = "🔁 Reutilizar la lista anterior (" + new Date(p.date).toLocaleDateString("es-AR", { day: "numeric", month: "long" }) + ")";
+  }
+  // copia los productos de una compra a la lista; lo que ya está anotado no se toca
+  function reuseList(p) {
+    if (!p) return;
+    var before = JSON.stringify(state.items), n = 0;
+    $("result").classList.add("hidden");
+    p.items.forEach(function (i) {
+      if (!i.name || i.unsure || i.name === "¿Qué era?" || findByKey(keyOf(i.name))) return;
+      state.items.push({ id: uid(), name: i.name, sec: hasSec(i.sec) ? i.sec : categorize(i.name), buy: i.buy || "", have: "",
+                         done: false, disc: 0, inStore: false });
+      n++;
+    });
+    state.view = "armar";
+    save(); render(); window.scrollTo(0, 0);
+    if (!n) { toast("Todo eso ya está en la lista"); return; }
+    undoSnap = before;
+    var box = $("result");
+    box.innerHTML = "<b>Copié " + n + (n === 1 ? " producto" : " productos") + " de la compra del " +
+      esc(new Date(p.date).toLocaleDateString("es-AR", { day: "numeric", month: "long" })) + ".</b>" +
+      "<br>Tocá cualquiera para cambiar la cantidad o borrarlo. Para sumar algo, grabalo en su sección." +
+      '<br><button class="btn sec small" id="undoBtn" style="margin-top:10px">↩ Deshacer</button>';
+    box.classList.remove("hidden");
+    $("undoBtn").addEventListener("click", function () {
+      state.items = JSON.parse(before); undoSnap = null;
+      save(); render(); box.classList.add("hidden"); toast("Listo, lo deshice.");
+    });
+  }
+  $("reuseBtn").addEventListener("click", function () { reuseList(state.history[0]); });
 
   // =====================================================================
   //  VENTANAS, ENCABEZADO Y NAVEGACIÓN
@@ -2142,9 +2188,8 @@
     document.querySelectorAll("nav button").forEach(function (b) {
       b.setAttribute("aria-current", b.getAttribute("data-view") === state.view);
     });
-    if (state.view === "armar") { renderSecMics(); renderArmar(); }
-    if (state.view === "super") renderSuper();
-    if (state.view === "hist") renderHist();
+    // las tres pantallas se dibujan siempre desde la misma lista, así un cambio se ve en todas
+    renderSecMics(); renderArmar(); renderSuper(); renderHist(); renderReuse();
     renderHeader();
   }
 
@@ -2156,6 +2201,26 @@
       openDisc = null; addingSec = null;
       save(); render(); window.scrollTo(0, 0);
     });
+  });
+
+  // ---------- botón "atrás" del celular: cierra lo abierto y nunca sale de la app ----------
+  // Se deja siempre una entrada extra en el historial; el "atrás" la consume, se cierra lo que esté
+  // abierto (ventana, panel, pestaña) y se vuelve a poner.
+  function guardOn() { return !!(history.state && history.state.lsGuard); }
+  function pushGuard() { try { if (!guardOn()) history.pushState({ lsGuard: 1 }, ""); } catch (e) {} }
+  // Chrome ignora entradas puestas sin que la persona toque la pantalla: se pone al primer toque
+  document.addEventListener("pointerdown", pushGuard, true);
+  document.addEventListener("keydown", pushGuard, true);
+  window.addEventListener("popstate", function () {
+    if (!$("modal").classList.contains("hidden")) closeSheet();
+    else if (state.view === "super" && (addingSec || openDisc)) { addingSec = null; openDisc = null; renderSuper(); }
+    else if (state.view !== "armar") {
+      if (activeRec) activeRec.abort();
+      if (rec.st === "recording") pauseRec();
+      state.view = "armar"; openDisc = null; addingSec = null;
+      save(); render(); window.scrollTo(0, 0);
+    } else toast("Para salir, usá el botón de inicio del celular");
+    pushGuard();
   });
 
   // ---------- inicio ----------

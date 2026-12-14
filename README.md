@@ -26,6 +26,11 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 - Si no hay señal o falla, la grabación queda guardada en el celular y se pasa sola cuando vuelve internet.
 - También se puede escribir en el cuadro. Sin señal, lo escrito se arma con un diccionario local de productos.
 - Tocando un producto se corrige (nombre, cantidades, sección). Si se cambia la sección, la app la recuerda.
+  Si se borra el nombre, el producto sale de la lista. Las tres pantallas usan la misma lista, así que
+  cualquier cambio se ve también en "En el súper".
+- **🔁 Reutilizar la lista anterior**: copia los productos de la última compra (con sus cantidades) como lista nueva,
+  para no grabar todo de nuevo cada mes. Lo que ya está anotado no se duplica, y hay **Deshacer**. También se puede
+  desde el ticket de cualquier compra del Historial: **"Usar esta lista de nuevo"**.
 
 ### 🛒 En el súper (funciona sin señal)
 - Tocar un producto lo tacha.
@@ -37,6 +42,11 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 ### 📅 Historial
 - Por mes: total gastado y cada compra.
 - Cada compra tiene un "ticket" sin precios: qué se compró, con qué descuento y qué no se compró.
+
+### Botón "atrás" del celular
+- El atrás de Android cierra lo que esté abierto (ventana, el "+" o el descuento del súper, la pestaña
+  Súper/Historial vuelve a Armar) y nunca sale de la app. En la pantalla principal avisa
+  "Para salir, usá el botón de inicio del celular".
 
 ## Publicarla con Netlify (gratis, repo privado)
 
