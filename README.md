@@ -6,9 +6,11 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 ## Cómo se usa
 
 ### 📝 Armar lista (en casa)
-- **🗂 Mis secciones**: ella escribe sus secciones, una por renglón, en el orden en que recorre el súper
-  (ej. *Limpieza, Comida, Frío*). Quedan fijas hasta que las cambie. Son por **dónde está cada cosa en su súper**,
-  no por tipo: si tiene "Frío", ahí van jamón, queso, yogur, manteca, etc. "Otros" está siempre al final.
+- **Secciones**: al empezar no hay ninguna. Con **➕ Cargar sección** ella las carga una por una, y quedan en el
+  orden en que las cargó (su recorrido del súper, ej. *Limpieza, Comida, Frío*). Son por **dónde está cada cosa en
+  su súper**, no por tipo: si tiene "Frío", ahí van jamón, queso, yogur, manteca, etc. "Otros" aparece al final
+  solo si hay algo que no encaja (y lo que estaba en Otros pasa solo a una sección nueva si corresponde).
+  **🗂 Mis secciones** sirve para cambiar el orden o sacar alguna.
 - **Grabar por sección**: cada sección tiene su botón 🎤. Todo lo que dice en esa grabación va a esa sección
   (el modelo no adivina). Tocando otra sección se cambia sin cortar; tocando la misma se pausa.
   También está **🎤 Varias cosas juntas** (ahí sí la app adivina la sección).
@@ -42,6 +44,10 @@ tacharla en el súper y llevar la cuenta de lo gastado por mes. Todo queda guard
 ### 📅 Historial
 - Por mes: total gastado y cada compra.
 - Cada compra tiene un "ticket" sin precios: qué se compró, con qué descuento y qué no se compró.
+
+### 🧹 Empezar de cero
+- Al final del Historial: borra la lista, el historial, las secciones, "Lo que compro siempre" y las grabaciones
+  guardadas. Hay que escribir **BORRAR** para confirmar. El código de la app **no** se borra.
 
 ### Botón "atrás" del celular
 - El atrás de Android cierra lo que esté abierto (ventana, el "+" o el descuento del súper, la pestaña

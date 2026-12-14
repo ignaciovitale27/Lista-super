@@ -89,7 +89,7 @@ async function transcribe(file, key) {
 }
 
 async function armarLista(text, segments, key, ctx = {}) {
-  const secciones = ctx.secciones && ctx.secciones.length ? ctx.secciones : SECCIONES.filter((x) => x !== "Otros").map((n) => ({ n }));
+  const secciones = Array.isArray(ctx.secciones) ? ctx.secciones : SECCIONES.filter((x) => x !== "Otros").map((n) => ({ n }));
   const lines = [];
   if (text) lines.push("[T] " + text);
   segments.forEach((s, i) => lines.push(`[${i}] ${s.sec ? "{Sección: " + s.sec + "} " : ""}${s.text}`));
@@ -164,7 +164,8 @@ export default async (req) => {
     try { segs = JSON.parse(String(form.get("segments") || "[]")); } catch (e) { return json({ error: "bad_request" }, 400); }
     if (!Array.isArray(segs) || segs.length > MAX_SEGMENTS) return json({ error: "too_big" }, 413);
     segs = segs.map((x) => ({ text: String((x && x.text) || "").slice(0, 600).trim(), sec: clean((x && x.sec) || "", 40) }));
-    const ctx = { kind: form.get("kind") === "base" ? "base" : "list", secciones: [], base: [] };
+    // si la app no manda sus secciones (versión vieja) se usan las de fábrica; si manda [] es que todavía no cargó ninguna
+    const ctx = { kind: form.get("kind") === "base" ? "base" : "list", secciones: form.has("sections") ? [] : null, base: [] };
     try {
       const sc = JSON.parse(String(form.get("sections") || "[]"));
       if (Array.isArray(sc)) ctx.secciones = sc.slice(0, 20).map((x) => ({ n: clean(x && x.n, 40), inc: clean(x && x.inc, 200) })).filter((x) => x.n);

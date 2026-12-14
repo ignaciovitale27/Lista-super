@@ -156,6 +156,7 @@
   .secmic.on .tm { color: #fff; }
   .secmic.on .ic { animation: blink 1.2s ease-in-out infinite; }
   .secmic.paused { background: #fff6d6; border-color: #f0cf62; color: #6b5300; }
+  .secmic.addsec { border-style: dashed; background: var(--card); color: var(--green); }
   .secmic.small { min-height: 52px; flex-direction: row; gap: 8px; font-size: 17px; padding: 8px 12px; }
   @keyframes blink { 50% { opacity: .35; } }
   .recStatus { font-size: 19px; font-weight: 800; color: var(--green-dark); margin: 12px 4px 0; min-height: 1.3em; }
@@ -446,6 +447,7 @@
   <!-- HISTORIAL -->
   <section id="view-hist" class="hidden">
     <div id="histList"></div>
+    <button class="btn sec small" id="resetBtn" style="margin-top:28px">🧹 Empezar de cero (borrar todo)</button>
   </section>
 </main>
 
@@ -487,11 +489,13 @@
     s.draft = s.draft || "";
     s.view = s.view || "armar";
     // sus secciones, en el orden de su recorrido ("Otros" siempre existe al final, sin escribirlo)
-    if (!Array.isArray(s.sections) || !s.sections.length) {
+    // sin secciones de fábrica: ella las carga una por una (solo se migran las de una versión anterior)
+    if (!Array.isArray(s.sections) && Array.isArray(s.order)) {
       var ord = Array.isArray(s.order) ? s.order.filter(function (x) { return SECTIONS.indexOf(x) >= 0; }) : [];
       SECTIONS.forEach(function (x) { if (ord.indexOf(x) < 0) ord.push(x); });
       s.sections = ord;
     }
+    if (!Array.isArray(s.sections)) s.sections = [];
     delete s.order;
     s.base = Array.isArray(s.base) ? s.base : [];   // "lo que compro siempre": [{name, sec}]
     try { localStorage.removeItem("lista-super-v1"); } catch (e) {}
@@ -1262,10 +1266,15 @@
     if (b) handleRec(b.getAttribute("data-rec"), b.getAttribute("data-kind") || "list");
   });
   function renderSecMics() {
-    $("secMics").innerHTML = state.sections.map(function (s) {
+    $("secMics").innerHTML = (state.sections.length ? "" :
+      '<p class="note" style="grid-column:1/-1;margin:0 2px">Todavía no cargaste tus secciones. Cargalas una por una, ' +
+      "en el orden en que recorrés el súper (ej. primero Limpieza, después Comida…).</p>") +
+      state.sections.map(function (s) {
       return '<button class="secmic" data-rec="' + esc(s) + '" data-kind="list"><span class="ic">🎤</span><span>' + esc(s) +
         '</span><span class="tm"></span></button>';
-    }).join("") + '<button class="secmic wide" data-rec="" data-kind="list"><span class="ic">🎤</span><span>Varias cosas juntas</span>' +
+    }).join("") + '<button class="secmic addsec" id="addSecBtn"><span class="ic">➕</span><span>' +
+      (state.sections.length ? "Otra sección" : "Cargar sección") + "</span></button>" +
+      '<button class="secmic wide" data-rec="" data-kind="list"><span class="ic">🎤</span><span>Varias cosas juntas</span>' +
       '<span class="tm"></span></button>';
     setMicUI();
   }
@@ -1781,14 +1790,14 @@
       '<p class="note" style="margin-top:0">Escribí tus secciones <b>en el orden en que recorrés el súper</b>, una por renglón. ' +
       "Ej: Limpieza, Comida, Frío. Quedan guardadas hasta que las cambies.</p>" +
       '<textarea id="sTxt" class="secta" autocomplete="off">' + esc(state.sections.join("\n")) + "</textarea>" +
-      '<p class="note">“Otros” está siempre al final: no hace falta escribirlo.</p>' +
+      '<p class="note">Acá podés cambiar el orden o sacar alguna. “Otros” aparece al final solo si hace falta.</p>' +
       '<button class="btn" id="sSave">Guardar</button>' +
       '<button class="btn sec small" id="sCancel">Cancelar</button>',
       function (sh) {
         sh.querySelector("#sCancel").addEventListener("click", closeSheet);
         sh.querySelector("#sSave").addEventListener("click", function () {
           var list = parseSections(sh.querySelector("#sTxt").value);
-          if (!list.length) { toast("Escribí al menos una sección"); return; }
+          if (!list.length && !confirm("¿Sacar todas las secciones?")) return;
           setSections(list);
           closeSheet(); render();
           toast("Secciones guardadas ✔");
@@ -1796,13 +1805,84 @@
       });
   }
 
+  // cargar secciones una por una: cada una queda al final (es el orden de su recorrido)
+  function openAddSection() {
+    function draw(sh) {
+      sh.querySelector("#aList").innerHTML = state.sections.length
+        ? "<ol>" + state.sections.map(function (s) { return "<li><b>" + esc(s) + "</b></li>"; }).join("") + "</ol>"
+        : '<p class="note">Todavía ninguna.</p>';
+    }
+    openSheet(
+      "<h3>➕ Cargar sección</h3>" +
+      '<p class="note" style="margin-top:0">Escribí el nombre de una sección (ej. <b>Limpieza</b>, <b>Comida</b>, <b>Frío</b>). ' +
+      "Cargalas en el orden en que recorrés el súper: cada una se agrega al final.</p>" +
+      '<input type="text" id="aName" placeholder="Ej: Frío" autocomplete="off" enterkeyhint="done">' +
+      '<button class="btn" id="aAdd" style="margin-top:10px">Agregar</button>' +
+      '<span class="lbl">Tus secciones, en orden:</span><div id="aList"></div>' +
+      '<button class="btn sec" id="aDone" style="margin-top:12px">Listo</button>',
+      function (sh) {
+        draw(sh);
+        var inp = sh.querySelector("#aName");
+        setTimeout(function () { inp.focus(); }, 150);
+        function add() {
+          var l = parseSections(inp.value);
+          if (!l.length) { toast(inp.value.trim() ? "Esa ya está (o “Otros”, que va siempre)" : "Escribí el nombre"); inp.focus(); return; }
+          var list = state.sections.slice();
+          l.forEach(function (x) { if (!list.some(function (o) { return keyOf(o) === keyOf(x); })) list.push(x); });
+          if (list.length === state.sections.length) { toast("Esa sección ya está"); return; }
+          setSections(list.slice(0, 20));
+          inp.value = ""; draw(sh); inp.focus();
+          toast("Agregada ✔");
+        }
+        sh.querySelector("#aAdd").addEventListener("click", add);
+        inp.addEventListener("keydown", function (e) { if (e.key === "Enter") add(); });
+        sh.querySelector("#aDone").addEventListener("click", function () { closeSheet(); render(); });
+        sheetOnClose = function () { render(); };
+      });
+  }
+  $("secMics").addEventListener("click", function (e) {
+    if (e.target.closest("#addSecBtn")) stopRec().then(openAddSection);
+  });
+
+  // borrar todo lo de prueba; el código de acceso queda guardado
+  function openReset() {
+    openSheet(
+      "<h3>🧹 Empezar de cero</h3>" +
+      '<p class="warn">Se borra TODO: la lista, el historial de compras, tus secciones, “Lo que compro siempre” ' +
+      "y las grabaciones guardadas. No se puede deshacer.</p>" +
+      '<p class="note">El código de la app queda guardado: se puede seguir dictando.</p>' +
+      '<label class="lbl" for="zTxt">Para confirmar, escribí <b>BORRAR</b>:</label>' +
+      '<input type="text" id="zTxt" autocomplete="off" autocapitalize="characters">' +
+      '<button class="btn red" id="zGo" style="margin-top:12px">Borrar todo</button>' +
+      '<button class="btn sec small" id="zNo">Cancelar</button>',
+      function (sh) {
+        sh.querySelector("#zNo").addEventListener("click", closeSheet);
+        sh.querySelector("#zGo").addEventListener("click", function () {
+          if (norm(sh.querySelector("#zTxt").value) !== "borrar") { toast("Escribí BORRAR para confirmar"); return; }
+          stopRec().then(function () {
+            takes = []; pending = [];
+            ["takes", "jobs", "audios"].forEach(function (st) { idb.clear(st).catch(noop); });
+            try { localStorage.removeItem(KEY); } catch (e) {}
+            state = load();
+            state.view = "armar"; undoSnap = null;
+            save(); closeSheet();
+            $("draft").value = ""; $("result").classList.add("hidden"); $("interim").textContent = "";
+            renderPending(); render(); window.scrollTo(0, 0);
+            toast("Listo: la app quedó como nueva");
+          });
+        });
+      });
+  }
+  $("resetBtn").addEventListener("click", openReset);
+
   // ---------- "lo que compro siempre": lo lee una vez, sección por sección ----------
   function openBase() {
     if (rec.st === "recording" && kindOf(rec.take) === "list") pauseRec();
     function draw() {
       var box = $("bList");
       if (!box) return;
-      box.innerHTML = allSecs().map(function (sec) {
+      box.innerHTML = (state.sections.length ? "" : '<p class="warn">Primero cargá tus secciones (➕ en Armar lista). ' +
+        "Después leé lo de cada una acá.</p>") + allSecs().map(function (sec) {
         var its = state.base.filter(function (b) { return sec === OTROS ? !hasSec(b.sec) : b.sec === sec; });
         if (sec === OTROS && !its.length) return "";
         return '<div class="bsec"><div class="bh"><b>' + esc(sec) + "</b>" +
