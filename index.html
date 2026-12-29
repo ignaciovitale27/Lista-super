@@ -1678,12 +1678,33 @@
   $("orderBtn").addEventListener("click", function () { stopRec().then(openSections); });
   $("baseBtn").addEventListener("click", openBase);
 
+  // ---------- lista cargada por Igna (se aplica UNA vez por celular) ----------
+  // Borra lo de prueba (el código de la app queda) y deja cargada la lista de compras y "lo que compro siempre".
+  var SEED = {"id": "2026-12-29", "sections": ["Limpieza", "Perfumería", "Almacén", "Frío", "Carnicería"], "items": [{"s": "Limpieza", "n": "Papel higiénico", "b": "5 paquetes", "h": ""}, {"s": "Limpieza", "n": "Rollos de cocina", "b": "5 paquetes", "h": ""}, {"s": "Limpieza", "n": "Servilletas de papel", "b": "1", "h": ""}, {"s": "Limpieza", "n": "Lustramuebles", "b": "1", "h": ""}, {"s": "Limpieza", "n": "Desodorante de piso en sobres", "b": "3", "h": ""}, {"s": "Limpieza", "n": "Jabón Skip", "b": "", "h": "0"}, {"s": "Limpieza", "n": "Jabón en polvo común", "b": "1", "h": ""}, {"s": "Limpieza", "n": "Enjuague para la ropa", "b": "", "h": ""}, {"s": "Limpieza", "n": "Trenet bolilla", "b": "", "h": ""}, {"s": "Limpieza", "n": "Lavandina en gel", "b": "2", "h": ""}, {"s": "Limpieza", "n": "Lavandina líquida", "b": "", "h": ""}, {"s": "Limpieza", "n": "Cif crema", "b": "", "h": ""}, {"s": "Limpieza", "n": "Cif gel", "b": "1", "h": ""}, {"s": "Limpieza", "n": "Desodorante de ambientes", "b": "6", "h": ""}, {"s": "Limpieza", "n": "Desinfectante", "b": "", "h": ""}, {"s": "Limpieza", "n": "Off", "b": "2", "h": ""}, {"s": "Perfumería", "n": "Pasta de dientes", "b": "2", "h": ""}, {"s": "Perfumería", "n": "Fósforos", "b": "", "h": ""}, {"s": "Perfumería", "n": "Desodorante Hugo", "b": "", "h": ""}, {"s": "Perfumería", "n": "Desodorante chicos", "b": "", "h": ""}, {"s": "Perfumería", "n": "Desodorante mío", "b": "", "h": ""}, {"s": "Perfumería", "n": "Shampoo en sachet", "b": "", "h": ""}, {"s": "Perfumería", "n": "Shampoo Dove en sachet", "b": "1", "h": ""}, {"s": "Perfumería", "n": "Enjuague Dove", "b": "1", "h": ""}, {"s": "Perfumería", "n": "Jabón de tocador", "b": "2", "h": ""}, {"s": "Perfumería", "n": "Jabón Dove", "b": "", "h": ""}, {"s": "Perfumería", "n": "Jabón líquido", "b": "", "h": ""}, {"s": "Perfumería", "n": "Pañuelitos descartables", "b": "", "h": ""}, {"s": "Perfumería", "n": "Curitas", "b": "", "h": ""}, {"s": "Perfumería", "n": "Repuesto afeitadora", "b": "", "h": ""}, {"s": "Perfumería", "n": "Discos de algodón", "b": "", "h": ""}, {"s": "Almacén", "n": "Aceite de oliva", "b": "", "h": ""}, {"s": "Almacén", "n": "Aceite común", "b": "", "h": ""}, {"s": "Almacén", "n": "Aceto", "b": "", "h": ""}, {"s": "Almacén", "n": "Puré Chef", "b": "2", "h": ""}, {"s": "Almacén", "n": "Avena", "b": "", "h": ""}, {"s": "Almacén", "n": "Mermeladas", "b": "", "h": ""}, {"s": "Almacén", "n": "Dulce de leche", "b": "", "h": ""}, {"s": "Almacén", "n": "Nescafé", "b": "5", "h": ""}, {"s": "Almacén", "n": "Caja de 12 leches", "b": "", "h": ""}, {"s": "Almacén", "n": "Tomate", "b": "", "h": ""}, {"s": "Almacén", "n": "Arvejas", "b": "latas", "h": ""}, {"s": "Almacén", "n": "Choclo cremoso", "b": "2 latas", "h": ""}, {"s": "Almacén", "n": "Atún", "b": "2 latas", "h": ""}, {"s": "Almacén", "n": "Yerba", "b": "", "h": ""}, {"s": "Almacén", "n": "Levadura", "b": "", "h": ""}, {"s": "Almacén", "n": "Pimienta negra", "b": "", "h": ""}, {"s": "Almacén", "n": "Queso de rallar", "b": "", "h": ""}, {"s": "Almacén", "n": "Galletas de arroz", "b": "", "h": ""}, {"s": "Frío", "n": "Pechugas de pollo congeladas", "b": "", "h": ""}, {"s": "Frío", "n": "Pescado", "b": "", "h": ""}, {"s": "Frío", "n": "Jamón cocido", "b": "", "h": ""}, {"s": "Frío", "n": "Queso en feta", "b": "", "h": ""}, {"s": "Frío", "n": "Queso mantecoso light", "b": "", "h": ""}, {"s": "Frío", "n": "Manteca", "b": "", "h": ""}, {"s": "Frío", "n": "Quesos untables", "b": "", "h": ""}, {"s": "Frío", "n": "Pan lactal", "b": "", "h": ""}, {"s": "Frío", "n": "Rapiditas", "b": "", "h": ""}, {"s": "Frío", "n": "Limón líquido", "b": "", "h": ""}, {"s": "Frío", "n": "Yogur griego", "b": "", "h": ""}, {"s": "Frío", "n": "Tapas de tarta", "b": "", "h": ""}, {"s": "Frío", "n": "Tapas de empanada", "b": "", "h": ""}, {"s": "Frío", "n": "Ravioles", "b": "", "h": ""}, {"s": "Carnicería", "n": "Carne molida", "b": "", "h": ""}, {"s": "Carnicería", "n": "Carne para el horno", "b": "", "h": ""}, {"s": "Carnicería", "n": "Carne para milanesa de cerdo", "b": "", "h": ""}, {"s": "Carnicería", "n": "Carne para salsa", "b": "", "h": ""}, {"s": "Carnicería", "n": "Costeleta", "b": "", "h": ""}, {"s": "Perfumería", "n": "Shampoo suave", "b": "3", "h": ""}, {"s": "Perfumería", "n": "Acondicionador suave", "b": "", "h": ""}, {"s": "Perfumería", "n": "Acondicionador Dove", "b": "1", "h": ""}, {"s": "Perfumería", "n": "Protectores diarios", "b": "", "h": ""}, {"s": "Perfumería", "n": "Toallitas íntimas", "b": "", "h": ""}, {"s": "Limpieza", "n": "Cif antigrasa", "b": "", "h": ""}, {"s": "Limpieza", "n": "Bolsas de consorcio grandes 80 x 110", "b": "2", "h": ""}, {"s": "Limpieza", "n": "Bolsas 60 x 90", "b": "1", "h": ""}, {"s": "Limpieza", "n": "Bolsas de residuos 45 x 60", "b": "", "h": ""}, {"s": "Almacén", "n": "Jugo en sobre", "b": "2 cajas", "h": ""}, {"s": "Almacén", "n": "Caja de jugos", "b": "1", "h": ""}, {"s": "Almacén", "n": "Pan rallado", "b": "", "h": ""}, {"s": "Almacén", "n": "Ajo triturado", "b": "", "h": ""}, {"s": "Almacén", "n": "Provenzal", "b": "", "h": ""}, {"s": "Almacén", "n": "Caldo de verduras", "b": "", "h": ""}, {"s": "Limpieza", "n": "Detergente", "b": "", "h": ""}, {"s": "Limpieza", "n": "Raid pulgas", "b": "", "h": ""}]};
+  var SEED_KEY = "lista-super-seed", seeded = false;
+  try {
+    if (SEED && localStorage.getItem(SEED_KEY) !== SEED.id) {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      state = load();
+      state.sections = SEED.sections.slice();
+      SEED.items.forEach(function (x) {
+        state.items.push({ id: uid(), name: x.n, sec: x.s, buy: x.b, have: x.h, done: false, disc: 0, inStore: false });
+        state.base.push({ name: x.n, sec: x.s });
+      });
+      state.view = "super";
+      save();
+      localStorage.setItem(SEED_KEY, SEED.id);
+      seeded = true;
+      ["takes", "jobs", "audios"].forEach(function (st) { idb.clear(st).catch(noop); });
+    }
+  } catch (e) {}
+
   // cargar lo que quedó guardado (grabación sin terminar y pendientes)
-  idb.all("takes").then(function (t) {
+  if (!seeded) idb.all("takes").then(function (t) {
     takes = (t || []).filter(function (x) { return x.chunks && x.chunks.length; });
     setMicUI();
   }).catch(noop);
-  idb.all("jobs").then(function (j) {
+  if (!seeded) idb.all("jobs").then(function (j) {
     pending = (j || []).sort(function (a, b) { return a.created - b.created; });
     renderPending();
     setTimeout(retryPending, 2500);
